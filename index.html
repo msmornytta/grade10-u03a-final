@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HarmonyQuest G10 — Unit 3: Music</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .word-token {
+      cursor: pointer;
+      border-radius: 4px;
+      padding: 0 2px;
+      transition: background-color 0.14s ease, color 0.14s ease;
+      display: inline;
+    }
+    .word-token:hover {
+      background-color: #ede9fe;
+      color: #5b21b6;
+      text-decoration: underline dotted #7c3aed 1.5px;
+      text-underline-offset: 3px;
+    }
+    .word-token.active-lookup {
+      background-color: #fef08a;
+      color: #854d0e;
+      font-weight: 700;
+    }
+    u {
+      text-decoration: underline;
+      text-decoration-thickness: 2.5px;
+      text-decoration-color: #e11d48;
+      text-underline-offset: 3px;
+      font-weight: 700;
+      color: #be123c;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92) translateY(8px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .popover-animate {
+      animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-violet-100 selection:text-violet-950">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Left: Mobile Sidebar Toggle + Brand -->
+      <div class="flex items-center gap-2.5">
+        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 focus:outline-none" aria-label="Open Navigation">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 text-white flex items-center justify-center font-extrabold text-base shadow-sm">
+            ♫
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">HarmonyQuest G10 — Unit 3: Music</h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 font-medium hidden sm:block">Click any word for British Audio, IPA & Vietnamese Meaning</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Dictionary Mode Toggle + Streak + XP + Overall Progress -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="toggleLookupBtn" onclick="toggleWordClickMode()" title="Toggle click-to-pronounce & translate on every word"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100">
+          <span id="lookupDot" class="w-2 h-2 rounded-full bg-violet-500 animate-pulse"></span>
+          <span class="hidden md:inline">Word Dictionary:</span>
+          <span id="lookupStateText">ON</span>
+        </button>
+
+        <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold" title="Current Correct Streak">
+          <span>🔥</span>
+          <span id="streakDisplay">0</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold" title="Total Experience Points">
+          <span>🎵</span>
+          <span id="xpDisplay">0 XP</span>
+        </div>
+
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold" title="Completed Questions">
+          <span id="totalProgressText">0 / 153</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="max-w-7xl mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-4rem)]">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/40 z-40 hidden lg:hidden" onclick="closeMobileSidebar()"></div>
+
+    <!-- Free-Choice Navigation Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-30 w-72 h-full lg:h-[calc(100vh-4rem)] bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between lg:hidden">
+        <span class="font-bold text-slate-800">Jump to Any Section</span>
+        <button onclick="closeMobileSidebar()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">✕</button>
+      </div>
+
+      <div class="p-3 overflow-y-auto flex-1 space-y-4" id="navMenuContainer">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Sidebar Footer: Voice Speed & Reset -->
+      <div class="p-3 border-t border-slate-200 bg-slate-50/80 space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-600">
+          <span class="font-semibold">🔊 Speech Speed:</span>
+          <select id="speechRateSelect" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none">
+            <option value="0.75">0.75x (Slow)</option>
+            <option value="0.95" selected>1.0x (Normal)</option>
+            <option value="1.15">1.15x (Fast)</option>
+          </select>
+        </div>
+        <button onclick="confirmResetProgress()" class="w-full py-1.5 px-3 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition">
+          Reset All Answers & Score
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Exercise & Study Content -->
+    <main class="flex-1 p-3 sm:p-6 lg:p-8 max-w-full overflow-x-hidden">
+      <!-- Top Horizontal Quick-Jump Pills -->
+      <div id="quickNavPills" class="flex items-center gap-2 overflow-x-auto pb-3 mb-5 border-b border-slate-200 no-scrollbar">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Active Section Container -->
+      <div id="sectionContent" class="space-y-6 pb-28">
+        <!-- Rendered by JS -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating Word Dictionary Popover -->
+  <div id="wordPopover" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-96 bg-white rounded-2xl shadow-2xl border border-violet-200 p-4 hidden popover-animate">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <button id="popoverSpeakBtn" onclick="replayPopoverAudio()" class="w-10 h-10 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition" title="Replay Audio">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+        </button>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="popoverWord" class="text-lg font-extrabold text-slate-900">performance</h3>
+            <span id="popoverPos" class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-md bg-violet-100 text-violet-800">n</span>
+          </div>
+          <p id="popoverIpa" class="text-sm font-mono text-rose-600 font-medium">/pəˈfɔːməns/</p>
+        </div>
+      </div>
+      <button onclick="closeWordPopover()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+        ✕
+      </button>
+    </div>
+
+    <div class="mt-3 pt-2.5 border-t border-slate-100">
+      <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-0.5">Vietnamese Meaning</div>
+      <p id="popoverMeaning" class="text-sm sm:text-base font-semibold text-slate-800 leading-snug">sự thể hiện, cuộc biểu diễn</p>
+      <p id="popoverLemmaNote" class="text-xs text-slate-500 mt-1 italic hidden"></p>
+    </div>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Reset All Progress?</h3>
+      <p class="text-sm text-slate-600">This will clear all your submitted answers, XP points, and section badges so you can practice Unit 3 again from scratch.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+        <button onclick="executeResetProgress()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl shadow-lg bg-slate-900 text-white text-xs sm:text-sm font-semibold hidden items-center gap-2 transition-all">
+    <span id="toastIcon">🎵</span>
+    <span id="toastText">Great job!</span>
+  </div>
+
+<script>
+/* ============================================================================
+   1. COMPREHENSIVE UNIT 3 ENGLISH-VIETNAMESE + IPA DICTIONARY
+   ============================================================================ */
+const DICTIONARY = {
+  // Core Unit 3 Vocabulary & Word Families
+  "popular": { ipa: "/ˈpɒpjələ(r)/", pos: "adj", vn: "nổi tiếng, phổ biến" },
+  "talented": { ipa: "/ˈtæləntɪd/", pos: "adj", vn: "có tài năng, thần đồng" },
+  "talent": { ipa: "/ˈtælənt/", pos: "n", vn: "tài năng" },
+  "talentless": { ipa: "/ˈtæləntləs/", pos: "adj", vn: "không có tài năng" },
+  "instrument": { ipa: "/ˈɪnstrəmənt/", pos: "n", vn: "dụng cụ, nhạc cụ" },
+  "instruments": { ipa: "/ˈɪnstrəmənts/", pos: "n (pl)", vn: "các nhạc cụ" },
+  "award": { ipa: "/əˈwɔːd/", pos: "v/n", vn: "trao thưởng; giải thưởng, phần thưởng" },
+  "awards": { ipa: "/əˈwɔːdz/", pos: "n (pl)", vn: "các giải thưởng" },
+  "trumpet": { ipa: "/ˈtrʌmpɪt/", pos: "n/v", vn: "kèn trompet; thổi kèn trompet" },
+  "teenager": { ipa: "/ˈtiːneɪdʒə(r)/", pos: "n", vn: "thanh thiếu niên" },
+  "teenagers": { ipa: "/ˈtiːneɪdʒəz/", pos: "n (pl)", vn: "các bạn thanh thiếu niên" },
+  "teenage": { ipa: "/ˈtiːneɪdʒ/", pos: "adj", vn: "thuộc tuổi thiếu niên" },
+  "upload": { ipa: "/ˌʌpˈləʊd/", pos: "v", vn: "đăng tải, tải lên" },
+  "download": { ipa: "/ˌdaʊnˈləʊd/", pos: "v", vn: "tải xuống" },
+  "unload": { ipa: "/ˌʌnˈləʊd/", pos: "v", vn: "dỡ hàng" },
+  "view": { ipa: "/vjuː/", pos: "n/v", vn: "quang cảnh, quan điểm, lượt xem; nhìn" },
+  "views": { ipa: "/vjuːz/", pos: "n (pl)", vn: "quan điểm, lượt xem" },
+  "viewer": { ipa: "/ˈvjuːə(r)/", pos: "n", vn: "người xem (qua truyền hình, mạng...)" },
+  "viewers": { ipa: "/ˈvjuːəz/", pos: "n (pl)", vn: "khán giả truyền hình" },
+  "perform": { ipa: "/pəˈfɔːm/", pos: "v", vn: "biểu diễn, tiến hành" },
+  "performed": { ipa: "/pəˈfɔːmd/", pos: "v-ed", vn: "đã biểu diễn" },
+  "performs": { ipa: "/pəˈfɔːmz/", pos: "v", vn: "biểu diễn" },
+  "performing": { ipa: "/pəˈfɔːmɪŋ/", pos: "v-ing", vn: "đang biểu diễn" },
+  "performance": { ipa: "/pəˈfɔːməns/", pos: "n", vn: "sự thể hiện, cuộc biểu diễn, tiết mục" },
+  "performances": { ipa: "/pəˈfɔːmənsɪz/", pos: "n (pl)", vn: "các màn biểu diễn" },
+  "performer": { ipa: "/pəˈfɔːmə(r)/", pos: "n", vn: "người biểu diễn" },
+  "performers": { ipa: "/pəˈfɔːməz/", pos: "n (pl)", vn: "các nghệ sĩ biểu diễn" },
+  "judge": { ipa: "/dʒʌdʒ/", pos: "n/v", vn: "giám khảo; xét xử, đánh giá" },
+  "judges": { ipa: "/ˈdʒʌdʒɪz/", pos: "n (pl)", vn: "ban giám khảo" },
+  "judgement": { ipa: "/ˈdʒʌdʒmənt/", pos: "n", vn: "sự xem xét, sự đánh giá" },
+  "audience": { ipa: "/ˈɔːdiəns/", pos: "n", vn: "khán giả, thính giả (xem nhạc, kịch, diễn thuyết)" },
+  "audiences": { ipa: "/ˈɔːdiənsɪz/", pos: "n (pl)", vn: "khán giả" },
+  "spectator": { ipa: "/spekˈteɪtə(r)/", pos: "n", vn: "khán giả (xem trận đấu thể thao trực tiếp)" },
+  "spectators": { ipa: "/spekˈteɪtəz/", pos: "n (pl)", vn: "người xem thể thao" },
+  "onlooker": { ipa: "/ˈɒnlʊkə(r)/", pos: "n", vn: "người đứng ngoài xem sự việc" },
+  "recording": { ipa: "/rɪˈkɔːdɪŋ/", pos: "n", vn: "bản ghi âm" },
+  "result": { ipa: "/rɪˈzʌlt/", pos: "n", vn: "kết quả" },
+  "compete": { ipa: "/kəmˈpiːt/", pos: "v", vn: "cạnh tranh, đua tranh" },
+  "competition": { ipa: "/ˌkɒmpəˈtɪʃn/", pos: "n", vn: "cuộc thi, sự cạnh tranh" },
+  "competitions": { ipa: "/ˌkɒmpəˈtɪʃnz/", pos: "n (pl)", vn: "các cuộc thi" },
+  "competitor": { ipa: "/kəmˈpetɪtə(r)/", pos: "n", vn: "đối thủ cạnh tranh" },
+  "competitors": { ipa: "/kəmˈpetɪtəz/", pos: "n (pl)", vn: "các đối thủ cạnh tranh" },
+  "competitive": { ipa: "/kəmˈpetətɪv/", pos: "adj", vn: "mang tính cạnh tranh" },
+  "music": { ipa: "/ˈmjuːzɪk/", pos: "n", vn: "âm nhạc" },
+  "musical": { ipa: "/ˈmjuːzɪkl/", pos: "adj", vn: "thuộc âm nhạc, du dương" },
+  "musician": { ipa: "/mjuˈzɪʃn/", pos: "n", vn: "nhạc sĩ, nhạc công, nhà soạn nhạc" },
+  "musicians": { ipa: "/mjuˈzɪʃnz/", pos: "n (pl)", vn: "các nhạc sĩ" },
+  "musicality": { ipa: "/ˌmjuːzɪˈkæləti/", pos: "n", vn: "khả năng, năng khiếu âm nhạc" },
+  "charity": { ipa: "/ˈtʃærəti/", pos: "n", vn: "hội từ thiện, lòng nhân ái" },
+  "series": { ipa: "/ˈsɪəriːz/", pos: "n", vn: "loạt (phim truyền hình)" },
+  "reality": { ipa: "/riˈæləti/", pos: "n", vn: "thực tế (reality show: chương trình truyền hình thực tế)" },
+  "participate": { ipa: "/pɑːˈtɪsɪpeɪt/", pos: "v", vn: "tham dự, tham gia" },
+  "participated": { ipa: "/pɑːˈtɪsɪpeɪtɪd/", pos: "v-ed", vn: "đã tham gia" },
+  "participation": { ipa: "/pɑːˌtɪsɪˈpeɪʃn/", pos: "n", vn: "sự tham dự, sự tham gia" },
+  "participant": { ipa: "/pɑːˈtɪsɪpənt/", pos: "n", vn: "người tham gia, thí sinh" },
+  "participants": { ipa: "/pɑːˈtɪsɪpənts/", pos: "n (pl)", vn: "các thí sinh, người tham gia" },
+  "ordinary": { ipa: "/ˈɔːdnri/", pos: "adj", vn: "bình thường" },
+  "semi-final": { ipa: "/ˌsemi ˈfaɪnl/", pos: "n", vn: "vòng bán kết" },
+  "semi-finals": { ipa: "/ˌsemi ˈfaɪnlz/", pos: "n (pl)", vn: "các vòng bán kết" },
+  "final": { ipa: "/ˈfaɪnl/", pos: "adj/n", vn: "cuối cùng; vòng chung kết" },
+  "finals": { ipa: "/ˈfaɪnlz/", pos: "n (pl)", vn: "vòng chung kết" },
+  "onwards": { ipa: "/ˈɒnwədz/", pos: "adv", vn: "trở đi (từ ... trở đi)" },
+  "upwards": { ipa: "/ˈʌpwədz/", pos: "adv", vn: "lên trên, trở lên" },
+  "backwards": { ipa: "/ˈbækwədz/", pos: "adv", vn: "về phía sau, ngược lại" },
+  "downwards": { ipa: "/ˈdaʊnwədz/", pos: "adv", vn: "xuống dưới" },
+  "eliminate": { ipa: "/ɪˈlɪmɪneɪt/", pos: "v", vn: "loại bỏ" },
+  "eliminated": { ipa: "/ɪˈlɪmɪneɪtɪd/", pos: "v-ed", vn: "bị loại bỏ" },
+  "argument": { ipa: "/ˈɑːɡjumənt/", pos: "n", vn: "sự tranh cãi, lập luận" },
+  "arguments": { ipa: "/ˈɑːɡjumənts/", pos: "n (pl)", vn: "những cuộc tranh luận" },
+  "stage": { ipa: "/steɪdʒ/", pos: "n", vn: "sân khấu; giai đoạn" },
+  "stages": { ipa: "/ˈsteɪdʒɪz/", pos: "n (pl)", vn: "các giai đoạn, vòng thi" },
+  "preferred": { ipa: "/prɪˈfɜːd/", pos: "adj", vn: "được ưu tiên, được ưa thích" },
+  "runner-up": { ipa: "/ˌrʌnər ˈʌp/", pos: "n", vn: "á quân (người về nhì)" },
+  "runners-up": { ipa: "/ˌrʌnəz ˈʌp/", pos: "n (pl)", vn: "các á quân" },
+  "cash": { ipa: "/kæʃ/", pos: "n", vn: "tiền mặt" },
+  "ancient": { ipa: "/ˈeɪnʃənt/", pos: "adj", vn: "cổ đại, cổ xưa" },
+  "combine": { ipa: "/kəmˈbaɪn/", pos: "v", vn: "kết hợp" },
+  "combines": { ipa: "/kəmˈbaɪnz/", pos: "v", vn: "kết hợp" },
+  "praise": { ipa: "/preɪz/", pos: "v/n", vn: "khen ngợi, tán dương" },
+  "national": { ipa: "/ˈnæʃnəl/", pos: "adj", vn: "thuộc quốc gia, dân tộc" },
+  "hero": { ipa: "/ˈhɪərəʊ/", pos: "n", vn: "anh hùng (national hero: anh hùng dân tộc)" },
+  "worship": { ipa: "/ˈwɜːʃɪp/", pos: "v/n", vn: "thờ cúng, tôn sùng" },
+  "chant": { ipa: "/tʃɑːnt/", pos: "v/n", vn: "hát chầu văn, tụng kinh, thánh ca" },
+  "psychic": { ipa: "/ˈsaɪkɪk/", pos: "adj/n", vn: "thuộc tâm linh; ông/bà đồng" },
+  "moon-shaped": { ipa: "/ˈmuːn ʃeɪpt/", pos: "adj", vn: "hình mặt trăng" },
+  "lute": { ipa: "/luːt/", pos: "n", vn: "đàn tỳ bà / đàn nguyệt" },
+  "bamboo": { ipa: "/ˌbæmˈbuː/", pos: "n", vn: "cây tre, trúc" },
+  "clapper": { ipa: "/ˈklæpə(r)/", pos: "n", vn: "phách tre, cái kẹp tre" },
+  "gong": { ipa: "/ɡɒŋ/", pos: "n", vn: "cái chiêng, cồng" },
+  "costume": { ipa: "/ˈkɒstjuːm/", pos: "n", vn: "trang phục (biểu diễn)" },
+  "culture": { ipa: "/ˈkʌltʃə(r)/", pos: "n", vn: "văn hóa" },
+  "cultures": { ipa: "/ˈkʌltʃəz/", pos: "n (pl)", vn: "các nền văn hóa" },
+  "cultural": { ipa: "/ˈkʌltʃərəl/", pos: "adj", vn: "thuộc về văn hóa" },
+
+  // Phonetics, Vocabulary & Grammar Exercise Words
+  "travel": { ipa: "/ˈtrævl/", pos: "v/n", vn: "đi lại, du lịch" },
+  "result": { ipa: "/rɪˈzʌlt/", pos: "n", vn: "kết quả" },
+  "yummy": { ipa: "/ˈjʌmi/", pos: "adj", vn: "ngon miệng" },
+  "drum": { ipa: "/drʌm/", pos: "n", vn: "cái trống" },
+  "drums": { ipa: "/drʌmz/", pos: "n (pl)", vn: "bộ trống" },
+  "excited": { ipa: "/ɪkˈsaɪtɪd/", pos: "adj", vn: "hào hứng, phấn khích" },
+  "exciting": { ipa: "/ɪkˈsaɪtɪŋ/", pos: "adj", vn: "thú vị, sôi nổi" },
+  "excitement": { ipa: "/ɪkˈsaɪtmənt/", pos: "n", vn: "sự hào hứng" },
+  "excite": { ipa: "/ɪkˈsaɪt/", pos: "v", vn: "làm hào hứng" },
+  "cool": { ipa: "/kuːl/", pos: "adj", vn: "ngầu, tuyệt vời, mát mẻ" },
+  "together": { ipa: "/təˈɡeðə(r)/", pos: "adv", vn: "cùng nhau" },
+  "message": { ipa: "/ˈmesɪdʒ/", pos: "n", vn: "tin nhắn, thông điệp" },
+  "messaging": { ipa: "/ˈmesɪdʒɪŋ/", pos: "n", vn: "việc nhắn tin" },
+  "receive": { ipa: "/rɪˈsiːv/", pos: "v", vn: "nhận được" },
+  "received": { ipa: "/rɪˈsiːvd/", pos: "v-ed", vn: "đã nhận được" },
+  "become": { ipa: "/bɪˈkʌm/", pos: "v", vn: "trở nên, trở thành" },
+  "becomes": { ipa: "/bɪˈkʌmz/", pos: "v", vn: "trở thành" },
+  "became": { ipa: "/bɪˈkeɪm/", pos: "v (past)", vn: "đã trở thành" },
+  "amazing": { ipa: "/əˈmeɪzɪŋ/", pos: "adj", vn: "tuyệt vời, đáng kinh ngạc" },
+  "beautiful": { ipa: "/ˈbjuːtɪfl/", pos: "adj", vn: "đẹp, hay" },
+  "social": { ipa: "/ˈsəʊʃl/", pos: "adj", vn: "xã hội (social media: mạng xã hội)" },
+  "couple": { ipa: "/ˈkʌpl/", pos: "n", vn: "cặp đôi; vài (a couple of months)" },
+  "season": { ipa: "/ˈsiːzn/", pos: "n", vn: "mùa (phát sóng)" },
+  "local": { ipa: "/ˈləʊkl/", pos: "adj", vn: "địa phương" },
+  "total": { ipa: "/ˈtəʊtl/", pos: "adj/n", vn: "tổng cộng" },
+  "media": { ipa: "/ˈmiːdiə/", pos: "n", vn: "phương tiện truyền thông" },
+  "identify": { ipa: "/aɪˈdentɪfaɪ/", pos: "v", vn: "đồng cảm (identify with); nhận dạng" },
+  "singer": { ipa: "/ˈsɪŋə(r)/", pos: "n", vn: "ca sĩ" },
+  "singers": { ipa: "/ˈsɪŋəz/", pos: "n (pl)", vn: "các ca sĩ" },
+  "winner": { ipa: "/ˈwɪnə(r)/", pos: "n", vn: "người chiến thắng" },
+  "well-known": { ipa: "/ˌwel ˈnəʊn/", pos: "adj", vn: "nổi tiếng" },
+  "common": { ipa: "/ˈkɒmən/", pos: "adj", vn: "chung, phổ biến" },
+  "well-received": { ipa: "/ˌwel rɪˈsiːvd/", pos: "adj", vn: "được đón nhận nồng nhiệt" },
+  "lowest": { ipa: "/ˈləʊɪst/", pos: "adj", vn: "thấp nhất" },
+  "vote": { ipa: "/vəʊt/", pos: "v/n", vn: "bỏ phiếu, bình chọn" },
+  "votes": { ipa: "/vəʊts/", pos: "n (pl)", vn: "phiếu bầu" },
+  "voted": { ipa: "/ˈvəʊtɪd/", pos: "v-ed", vn: "được bình chọn" },
+  "dropped": { ipa: "/drɒpt/", pos: "v-ed", vn: "bị loại bỏ, rơi" },
+  "expelled": { ipa: "/ɪkˈspeld/", pos: "v-ed", vn: "bị trục xuất, đuổi" },
+  "knocked": { ipa: "/nɒkt/", pos: "v-ed", vn: "bị đánh bại (knocked out: bị loại)" },
+  "recognize": { ipa: "/ˈrekəɡnaɪz/", pos: "v", vn: "nhận ra, công nhận" },
+  "recognized": { ipa: "/ˈrekəɡnaɪzd/", pos: "v-ed", vn: "được công nhận" },
+  "recognised": { ipa: "/ˈrekəɡnaɪzd/", pos: "v-ed", vn: "được công nhận (Anh-Anh)" },
+  "support": { ipa: "/səˈpɔːt/", pos: "v/n", vn: "ủng hộ, hỗ trợ" },
+  "remember": { ipa: "/rɪˈmembə(r)/", pos: "v", vn: "nhớ" },
+  "establish": { ipa: "/ɪˈstæblɪʃ/", pos: "v", vn: "thành lập, thiết lập" },
+  "search": { ipa: "/sɜːtʃ/", pos: "n/v", vn: "tìm kiếm (in search of)" },
+  "chasing": { ipa: "/ˈtʃeɪsɪŋ/", pos: "v-ing", vn: "đuổi theo" },
+  "experiments": { ipa: "/ɪkˈsperɪmənts/", pos: "n (pl)", vn: "các thí nghiệm" },
+  "opinion": { ipa: "/əˈpɪnjən/", pos: "n", vn: "ý kiến" },
+  "opinions": { ipa: "/əˈpɪnjənz/", pos: "n (pl)", vn: "các ý kiến, quan điểm" },
+  "proverbs": { ipa: "/ˈprɒvɜːbz/", pos: "n (pl)", vn: "tục ngữ" },
+  "sayings": { ipa: "/ˈseɪɪŋz/", pos: "n (pl)", vn: "câu nói, ngạn ngữ" },
+  "slogans": { ipa: "/ˈsləʊɡənz/", pos: "n (pl)", vn: "khẩu hiệu" },
+  "modern": { ipa: "/ˈmɒdn/", pos: "adj", vn: "hiện đại" },
+  "old-fashioned": { ipa: "/ˌəʊld ˈfæʃnd/", pos: "adj", vn: "lỗi thời, cổ điển" },
+  "traditional": { ipa: "/trəˈdɪʃənl/", pos: "adj", vn: "truyền thống" },
+  "traditions": { ipa: "/trəˈdɪʃnz/", pos: "n (pl)", vn: "các truyền thống" },
+  "acknowledged": { ipa: "/əkˈnɒlɪdʒd/", pos: "v-ed", vn: "được công nhận" },
+  "conceded": { ipa: "/kənˈsiːdɪd/", pos: "v-ed", vn: "thừa nhận" },
+  "unidentified": { ipa: "/ˌʌnaɪˈdentɪfaɪd/", pos: "adj", vn: "không xác định, không được công nhận" },
+  "accepted": { ipa: "/əkˈseptɪd/", pos: "v-ed", vn: "được chấp nhận" },
+  "artist": { ipa: "/ˈɑːtɪst/", pos: "n", vn: "nghệ sĩ" },
+  "artists": { ipa: "/ˈɑːtɪsts/", pos: "n (pl)", vn: "các nghệ sĩ" },
+  "gifted": { ipa: "/ˈɡɪftɪd/", pos: "adj", vn: "có năng khiếu thiên bẩm" },
+  "brilliant": { ipa: "/ˈbrɪliənt/", pos: "adj", vn: "xuất sắc, tài giỏi" },
+  "delay": { ipa: "/dɪˈleɪ/", pos: "v/n", vn: "trì hoãn" },
+  "delaying": { ipa: "/dɪˈleɪɪŋ/", pos: "v-ing", vn: "việc trì hoãn" },
+  "concert": { ipa: "/ˈkɒnsət/", pos: "n", vn: "buổi hòa nhạc" },
+  "concerts": { ipa: "/ˈkɒnsəts/", pos: "n (pl)", vn: "các buổi hòa nhạc" },
+  "hurry": { ipa: "/ˈhʌri/", pos: "v", vn: "vội vã, thúc đẩy nhanh" },
+  "hurried": { ipa: "/ˈhʌrid/", pos: "v-ed", vn: "đã vội vã" },
+  "promote": { ipa: "/prəˈməʊt/", pos: "v", vn: "quảng bá, thúc đẩy" },
+  "disagreements": { ipa: "/ˌdɪsəˈɡriːmənts/", pos: "n (pl)", vn: "sự bất đồng" },
+  "agreements": { ipa: "/əˈɡriːmənts/", pos: "n (pl)", vn: "sự đồng thuận" },
+  "comments": { ipa: "/ˈkɒments/", pos: "n (pl)", vn: "những lời nhận xét" },
+  "discussions": { ipa: "/dɪˈskʌʃnz/", pos: "n (pl)", vn: "các cuộc thảo luận" },
+  "theatre": { ipa: "/ˈθɪətə(r)/", pos: "n", vn: "nhà hát" },
+  "hometown": { ipa: "/ˈhəʊmtaʊn/", pos: "n", vn: "quê hương" },
+  "tourist": { ipa: "/ˈtʊərɪst/", pos: "n", vn: "khách du lịch" },
+  "voice": { ipa: "/vɔɪs/", pos: "n", vn: "giọng hát, giọng nói" },
+  "referees": { ipa: "/ˌrefəˈriːz/", pos: "n (pl)", vn: "trọng tài" },
+  "assessors": { ipa: "/əˈsesəz/", pos: "n (pl)", vn: "người định giá, thẩm định viên" },
+  "prize": { ipa: "/praɪz/", pos: "n", vn: "giải thưởng" },
+  "prizes": { ipa: "/ˈpraɪzɪz/", pos: "n (pl)", vn: "các giải thưởng" },
+  "virtual": { ipa: "/ˈvɜːtʃuəl/", pos: "adj", vn: "ảo" },
+  "bunch": { ipa: "/bʌntʃ/", pos: "n", vn: "bó (flowers: bó hoa)" },
+  "shouted": { ipa: "/ˈʃaʊtɪd/", pos: "v-ed", vn: "đã reo hò" },
+  "festival": { ipa: "/ˈfestɪvl/", pos: "n", vn: "lễ hội" },
+  "plenty": { ipa: "/ˈplenti/", pos: "pron", vn: "nhiều (plenty of)" },
+  "space": { ipa: "/speɪs/", pos: "n", vn: "không gian, khoảng trống" },
+  "relax": { ipa: "/rɪˈlæks/", pos: "v", vn: "thư giãn" },
+  "role": { ipa: "/rəʊl/", pos: "n", vn: "vai trò" },
+  "success": { ipa: "/səkˈses/", pos: "n", vn: "sự thành công" },
+  "disappear": { ipa: "/ˌdɪsəˈpɪə(r)/", pos: "v", vn: "biến mất" },
+  "style": { ipa: "/staɪl/", pos: "n", vn: "phong cách, kiểu dáng" },
+  "styles": { ipa: "/staɪlz/", pos: "n (pl)", vn: "các phong cách" },
+  "belts": { ipa: "/belts/", pos: "n (pl)", vn: "thắt lưng, đai áo" },
+  "rank": { ipa: "/ræŋk/", pos: "n", vn: "cấp bậc, phẩm hàm" },
+  "gods": { ipa: "/ɡɒdz/", pos: "n (pl)", vn: "các vị thần" },
+  "saints": { ipa: "/seɪnts/", pos: "n (pl)", vn: "các vị thánh" },
+  "fan": { ipa: "/fæn/", pos: "n", vn: "người hâm mộ" },
+  "fans": { ipa: "/fæn z/", pos: "n (pl)", vn: "người hâm mộ" },
+  "gatherings": { ipa: "/ˈɡæðərɪŋz/", pos: "n (pl)", vn: "buổi tụ họp" },
+  "scholarships": { ipa: "/ˈskɒləʃɪps/", pos: "n (pl)", vn: "học bổng" },
+  "cover": { ipa: "/ˈkʌvə(r)/", pos: "n/v", vn: "bản hát lại (cover song)" },
+  "online": { ipa: "/ˌɒnˈlaɪn/", pos: "adj/adv", vn: "trực tuyến" },
+  "surprise": { ipa: "/səˈpraɪz/", pos: "n/adj", vn: "sự bất ngờ" },
+  "subject": { ipa: "/ˈsʌbdʒɪkt/", pos: "n", vn: "chủ đề, môn học" },
+  "organisers": { ipa: "/ˈɔːɡənaɪzəz/", pos: "n (pl)", vn: "ban tổ chức" },
+  "organizers": { ipa: "/ˈɔːɡənaɪzəz/", pos: "n (pl)", vn: "ban tổ chức" },
+  "beach": { ipa: "/biːtʃ/", pos: "n", vn: "bãi biển" },
+  "idols": { ipa: "/ˈaɪdlz/", pos: "n (pl)", vn: "thần tượng" },
+  "idol": { ipa: "/ˈaɪdl/", pos: "n", vn: "thần tượng" },
+  "lively": { ipa: "/ˈlaɪvli/", pos: "adj", vn: "sôi động (cần trạng từ 'live' = trực tiếp)" },
+  "live": { ipa: "/laɪv/", pos: "adv/adj", vn: "trực tiếp (perform live)" },
+  "ability": { ipa: "/əˈbɪləti/", pos: "n", vn: "khả năng, năng lực" },
+  "abilities": { ipa: "/əˈbɪlətiz/", pos: "n (pl)", vn: "các khả năng" },
+  "able": { ipa: "/ˈeɪbl/", pos: "adj", vn: "có thể (be able to)" },
+
+  // Grammar Section Words
+  "assignment": { ipa: "/əˈsaɪnmənt/", pos: "n", vn: "bài tập được giao" },
+  "hilarious": { ipa: "/hɪˈleəriəs/", pos: "adj", vn: "hài hước, vui nhộn" },
+  "jokes": { ipa: "/dʒəʊks/", pos: "n (pl)", vn: "câu chuyện cười" },
+  "expect": { ipa: "/ɪkˈspekt/", pos: "v", vn: "mong chờ, kỳ vọng" },
+  "expected": { ipa: "/ɪkˈspektɪd/", pos: "v-ed", vn: "đã mong chờ" },
+  "plane": { ipa: "/pleɪn/", pos: "n", vn: "máy bay" },
+  "dangerous": { ipa: "/ˈdeɪndʒərəs/", pos: "adj", vn: "nguy hiểm" },
+  "camping": { ipa: "/ˈkæmpɪŋ/", pos: "n", vn: "cắm trại" },
+  "mountains": { ipa: "/ˈmaʊntɪnz/", pos: "n (pl)", vn: "vùng núi" },
+  "intend": { ipa: "/ɪnˈtend/", pos: "v", vn: "dự định" },
+  "truth": { ipa: "/truːθ/", pos: "n", vn: "sự thật" },
+  "madness": { ipa: "/ˈmædnəs/", pos: "n", vn: "sự điên tiết, mất kiểm soát" },
+  "twice": { ipa: "/twaɪs/", pos: "adv", vn: "hai lần" },
+  "challenging": { ipa: "/ˈtʃælɪndʒɪŋ/", pos: "adj", vn: "đầy thử thách" },
+  "detrimental": { ipa: "/ˌdetrɪˈmentl/", pos: "adj", vn: "có hại, bất lợi" },
+  "smoking": { ipa: "/ˈsməʊkɪŋ/", pos: "n", vn: "việc hút thuốc" },
+  "lost": { ipa: "/lɒst/", pos: "adj", vn: "bị lạc đường" },
+  "forest": { ipa: "/ˈfɒrɪst/", pos: "n", vn: "khu rừng" },
+  "backpack": { ipa: "/ˈbækpæk/", pos: "n", vn: "ba lô" },
+  "decayed": { ipa: "/dɪˈkeɪd/", pos: "adj/v-ed", vn: "bị sâu (răng)" },
+  "dentist": { ipa: "/ˈdentɪst/", pos: "n", vn: "nha sĩ" },
+  "refused": { ipa: "/rɪˈfjuːzd/", pos: "v-ed", vn: "đã từ chối" },
+  "qualifications": { ipa: "/ˌkwɒlɪfɪˈkeɪʃnz/", pos: "n (pl)", vn: "bằng cấp, chuyên môn" },
+  "invested": { ipa: "/ɪnˈvestɪd/", pos: "v-ed", vn: "đã đầu tư" },
+  "bankrupt": { ipa: "/ˈbæŋkrʌpt/", pos: "adj", vn: "phá sản" },
+  "abroad": { ipa: "/əˈbrɔːd/", pos: "adv", vn: "ở nước ngoài" },
+  "advice": { ipa: "/ədˈvaɪs/", pos: "n", vn: "lời khuyên" },
+  "tragic": { ipa: "/ˈtrædʒɪk/", pos: "adj", vn: "bi thảm" },
+  "expanding": { ipa: "/ɪkˈspændɪŋ/", pos: "v-ing", vn: "mở rộng" },
+  "calories": { ipa: "/ˈkæləriz/", pos: "n (pl)", vn: "lượng ca-lo" },
+  "dessert": { ipa: "/dɪˈzɜːt/", pos: "n", vn: "món tráng miệng" },
+  "loyal": { ipa: "/ˈlɔɪəl/", pos: "adj", vn: "trung thành" },
+  "betrayed": { ipa: "/bɪˈtreɪd/", pos: "v-ed", vn: "bị phản bội" },
+  "passport": { ipa: "/ˈpɑːspɔːt/", pos: "n", vn: "hộ chiếu" },
+  "punished": { ipa: "/ˈpʌnɪʃt/", pos: "v-ed", vn: "bị phạt" },
+
+  // Reading Passages Words (Benefits of Music, Sound of Music, IELTS, Blues)
+  "benefits": { ipa: "/ˈbenɪfɪts/", pos: "n (pl)", vn: "các lợi ích" },
+  "benefit": { ipa: "/ˈbenɪfɪt/", pos: "n", vn: "lợi ích" },
+  "mental": { ipa: "/ˈmentl/", pos: "adj", vn: "thuộc tinh thần, trí óc" },
+  "physical": { ipa: "/ˈfɪzɪkl/", pos: "adj", vn: "thuộc thể chất" },
+  "stress": { ipa: "/stres/", pos: "n", vn: "sự căng thẳng" },
+  "anxiety": { ipa: "/æŋˈzaɪəti/", pos: "n", vn: "sự lo âu" },
+  "mood": { ipa: "/muːd/", pos: "n", vn: "tâm trạng" },
+  "triggering": { ipa: "/ˈtrɪɡərɪŋ/", pos: "v-ing", vn: "kích hoạt" },
+  "release": { ipa: "/rɪˈliːs/", pos: "n/v", vn: "sự giải phóng, tiết ra" },
+  "dopamine": { ipa: "/ˈdəʊpəmiːn/", pos: "n", vn: "chất dẫn truyền thần kinh dopamine" },
+  "brain": { ipa: "/breɪn/", pos: "n", vn: "não bộ" },
+  "uplifted": { ipa: "/ˌʌpˈlɪftɪd/", pos: "adj", vn: "phấn chấn, vui vẻ" },
+  "productivity": { ipa: "/ˌprɒdʌkˈtɪvəti/", pos: "n", vn: "năng suất" },
+  "motivation": { ipa: "/ˌməʊtɪˈveɪʃn/", pos: "n", vn: "động lực" },
+  "focused": { ipa: "/ˈfəʊkəst/", pos: "adj", vn: "tập trung" },
+  "overall": { ipa: "/ˌəʊvərˈɔːl/", pos: "adj/adv", vn: "tổng thể, nhìn chung" },
+  "strengthen": { ipa: "/ˈstreŋθn/", pos: "v", vn: "củng cố, làm mạnh thêm" },
+  "memory": { ipa: "/ˈmeməri/", pos: "n", vn: "trí nhớ" },
+  "cognitive": { ipa: "/ˈkɒɡnətɪv/", pos: "adj", vn: "thuộc nhận thức" },
+  "function": { ipa: "/ˈfʌŋkʃn/", pos: "n/v", vn: "chức năng; hoạt động" },
+  "classical": { ipa: "/ˈklæsɪkl/", pos: "adj", vn: "cổ điển" },
+  "enhance": { ipa: "/ɪnˈhɑːns/", pos: "v", vn: "nâng cao, tăng cường" },
+  "retention": { ipa: "/rɪˈtenʃn/", pos: "n", vn: "sự ghi nhớ" },
+  "evoke": { ipa: "/ɪˈvəʊk/", pos: "v", vn: "gợi lên (cảm xúc, ký ức)" },
+  "incite": { ipa: "/ɪnˈsaɪt/", pos: "v", vn: "kích động" },
+  "instill": { ipa: "/ɪnˈstɪl/", pos: "v", vn: "truyền thụ, thấm nhuần" },
+  "reminisce": { ipa: "/ˌremɪˈnɪs/", pos: "v", vn: "hồi tưởng" },
+  "emotions": { ipa: "/ɪˈməʊʃnz/", pos: "n (pl)", vn: "cảm xúc" },
+  "memories": { ipa: "/ˈmeməriz/", pos: "n (pl)", vn: "ký ức, kỷ niệm" },
+  "therapy": { ipa: "/ˈθerəpi/", pos: "n", vn: "liệu pháp trị liệu" },
+  "wellbeing": { ipa: "/ˌwel ˈbiːɪŋ/", pos: "n", vn: "sức khỏe và hạnh phúc" },
+  "incorporating": { ipa: "/ɪnˈkɔːpəreɪtɪŋ/", pos: "v-ing", vn: "kết hợp, đưa vào" },
+  "reap": { ipa: "/riːp/", pos: "v", vn: "gặt hái, thu được (lợi ích)" },
+  "fulfilling": { ipa: "/fʊlˈfɪlɪŋ/", pos: "adj", vn: "viên mãn, trọn vẹn" },
+  "terminate": { ipa: "/ˈtɜːmɪneɪt/", pos: "v", vn: "chấm dứt" },
+  "diminish": { ipa: "/dɪˈmɪnɪʃ/", pos: "v", vn: "giảm bớt, suy yếu" },
+  "stake": { ipa: "/steɪk/", pos: "n", vn: "bị đe dọa (at stake)" },
+  "hand": { ipa: "/hænd/", pos: "n", vn: "bàn tay (at hand: đang có sẵn trước mắt)" },
+  "society": { ipa: "/səˈsaɪəti/", pos: "n", vn: "xã hội" },
+  "reflection": { ipa: "/rɪˈflekʃn/", pos: "n", vn: "sự phản ánh" },
+  "evolution": { ipa: "/ˌiːvəˈluːʃn/", pos: "n", vn: "sự tiến hóa" },
+  "mimicked": { ipa: "/ˈmɪmɪkt/", pos: "v-ed", vn: "đã bắt chước" },
+  "indigenous": { ipa: "/ɪnˈdɪdʒənəs/", pos: "adj", vn: "bản địa" },
+  "lyrics": { ipa: "/ˈlɪrɪks/", pos: "n (pl)", vn: "lời bài hát" },
+  "association": { ipa: "/əˌsəʊsiˈeɪʃn/", pos: "n", vn: "sự gắn kết, liên kết" },
+  "sophisticated": { ipa: "/səˈfɪstɪkeɪtɪd/", pos: "adj", vn: "tinh vi, phức tạp" },
+  "complex": { ipa: "/ˈkɒmpleks/", pos: "adj", vn: "phức tạp" },
+  "complexity": { ipa: "/kəmˈpleksəti/", pos: "n", vn: "tính phức tạp" },
+  "rhythms": { ipa: "/ˈrɪðəmz/", pos: "n (pl)", vn: "nhịp điệu" },
+  "rhythm": { ipa: "/ˈrɪðəm/", pos: "n", vn: "nhịp điệu" },
+  "tempo": { ipa: "/ˈtempəʊ/", pos: "n", vn: "nhịp độ, tốc độ nhạc" },
+  "retain": { ipa: "/rɪˈteɪn/", pos: "v", vn: "giữ gìn, duy trì" },
+  "preserve": { ipa: "/prɪˈzɜːv/", pos: "v", vn: "bảo tồn, giữ gìn" },
+  "tribes": { ipa: "/traɪbz/", pos: "n (pl)", vn: "các bộ lạc" },
+  "decades": { ipa: "/ˈdekeɪdz/", pos: "n (pl)", vn: "nhiều thập kỷ" },
+  "pace": { ipa: "/peɪs/", pos: "n", vn: "nhịp độ, tốc độ" },
+  "bounciness": { ipa: "/ˈbaʊnsinəs/", pos: "n", vn: "độ sôi động, nảy nhịp" },
+  "migration": { ipa: "/maɪˈɡreɪʃn/", pos: "n", vn: "sự di cư" },
+  "exposure": { ipa: "/ɪkˈspəʊʒə(r)/", pos: "n", vn: "sự tiếp xúc" },
+  "collaborate": { ipa: "/kəˈlæbəreɪt/", pos: "v", vn: "hợp tác" },
+  "collaboration": { ipa: "/kəˌlæbəˈreɪʃn/", pos: "n", vn: "sự hợp tác" },
+  "diversity": { ipa: "/daɪˈvɜːsəti/", pos: "n", vn: "sự đa dạng" },
+  "species": { ipa: "/ˈspiːʃiːz/", pos: "n", vn: "loài (human species: loài người)" },
+  "omnipresent": { ipa: "/ˌɒmnɪˈpreznt/", pos: "adj", vn: "có mặt ở khắp mọi nơi" },
+  "parochial": { ipa: "/pəˈrəʊkiəl/", pos: "adj", vn: "hạn hẹp, cục bộ" },
+  "divergent": { ipa: "/daɪˈvɜːdʒənt/", pos: "adj", vn: "khác biệt, phân kỳ" },
+  "extravagance": { ipa: "/ɪkˈstrævəɡəns/", pos: "n", vn: "sự xa hoa, phong phú" },
+  "fascinated": { ipa: "/ˈfæsɪneɪtɪd/", pos: "adj/v-ed", vn: "bị mê hoặc, hấp dẫn" },
+  "melody": { ipa: "/ˈmelədi/", pos: "n", vn: "giai điệu" },
+  "essential": { ipa: "/ɪˈsenʃl/", pos: "adj", vn: "thiết yếu, quan trọng" },
+  "origin": { ipa: "/ˈɒrɪdʒɪn/", pos: "n", vn: "nguồn gốc" },
+  "slaves": { ipa: "/sleɪvz/", pos: "n (pl)", vn: "những người nô lệ" },
+  "cotton": { ipa: "/ˈkɒtn/", pos: "n", vn: "bông, vải bông" },
+  "fields": { ipa: "/fiːldz/", pos: "n (pl)", vn: "cánh đồng" },
+  "intense": { ipa: "/ɪnˈtens/", pos: "adj", vn: "mãnh liệt, sâu sắc" },
+  "genre": { ipa: "/ˈʒɒnrə/", pos: "n", vn: "thể loại (âm nhạc)" },
+  "profound": { ipa: "/prəˈfaʊnd/", pos: "adj", vn: "sâu sắc, to lớn" },
+  "evolved": { ipa: "/ɪˈvɒlvd/", pos: "v-ed", vn: "đã phát triển, tiến hóa" },
+  "immigrated": { ipa: "/ˈɪmɪɡreɪtɪd/", pos: "v-ed", vn: "đã di cư đến" },
+  "guitar": { ipa: "/ɡɪˈtɑː(r)/", pos: "n", vn: "đàn ghi-ta" },
+  "guitars": { ipa: "/ɡɪˈtɑːz/", pos: "n (pl)", vn: "những cây đàn ghi-ta" },
+  "inspired": { ipa: "/ɪnˈspaɪəd/", pos: "v-ed", vn: "được truyền cảm hứng" },
+  "heritage": { ipa: "/ˈherɪtɪdʒ/", pos: "n", vn: "di sản" },
+  "hesitate": { ipa: "/ˈhezɪteɪt/", pos: "v", vn: "do dự, ngần ngại" },
+  "gracefully": { ipa: "/ˈɡreɪsfəli/", pos: "adv", vn: "một cách duyên dáng" },
+  "confident": { ipa: "/ˈkɒnfɪdənt/", pos: "adj", vn: "tự tin" },
+  "humor": { ipa: "/ˈhjuːmə(r)/", pos: "n", vn: "sự hài hước" },
+  "interacts": { ipa: "/ˌɪntərˈækts/", pos: "v", vn: "tương tác" },
+  "typical": { ipa: "/ˈtɪpɪkl/", pos: "adj", vn: "tiêu biểu, điển hình" },
+  "vacancies": { ipa: "/ˈveɪkənsiz/", pos: "n (pl)", vn: "chỗ trống (việc làm)" },
+  "debate": { ipa: "/dɪˈbeɪt/", pos: "n/v", vn: "cuộc tranh luận" },
+  "favourite": { ipa: "/ˈfeɪvərɪt/", pos: "adj", vn: "được yêu thích nhất" },
+  "excuse": { ipa: "/ɪkˈskjuːs/", pos: "n", vn: "cái cớ, lời bào chữa" },
+
+  // Common Grammar & Function Words
+  "the": { ipa: "/ðə/ | /ði/", pos: "art", vn: "mạo từ xác định" },
+  "a": { ipa: "/ə/", pos: "art", vn: "một" },
+  "an": { ipa: "/ən/", pos: "art", vn: "một (trước nguyên âm)" },
+  "and": { ipa: "/ænd/", pos: "conj", vn: "và" },
+  "or": { ipa: "/ɔː(r)/", pos: "conj", vn: "hoặc, hay là" },
+  "but": { ipa: "/bʌt/", pos: "conj", vn: "nhưng" },
+  "so": { ipa: "/səʊ/", pos: "conj", vn: "vì vậy" },
+  "yet": { ipa: "/jet/", pos: "conj/adv", vn: "tuy nhiên; chưa" },
+  "for": { ipa: "/fɔː(r)/", pos: "prep/conj", vn: "cho, vì" },
+  "nor": { ipa: "/nɔː(r)/", pos: "conj", vn: "cũng không" },
+  "because": { ipa: "/bɪˈkɒz/", pos: "conj", vn: "bởi vì" },
+  "in": { ipa: "/ɪn/", pos: "prep", vn: "trong, ở trong" },
+  "on": { ipa: "/ɒn/", pos: "prep", vn: "trên, vào" },
+  "at": { ipa: "/æt/", pos: "prep", vn: "tại, ở" },
+  "to": { ipa: "/tuː/", pos: "prep", vn: "đến, tới, để" },
+  "of": { ipa: "/ɒv/", pos: "prep", vn: "của" },
+  "with": { ipa: "/wɪð/", pos: "prep", vn: "với, cùng với" },
+  "from": { ipa: "/frɒm/", pos: "prep", vn: "từ" },
+  "by": { ipa: "/baɪ/", pos: "prep", vn: "bởi, bằng" },
+  "about": { ipa: "/əˈbaʊt/", pos: "prep", vn: "về, khoảng" },
+  "is": { ipa: "/ɪz/", pos: "v", vn: "là, thì, ở" },
+  "are": { ipa: "/ɑː(r)/", pos: "v", vn: "là, thì, ở" },
+  "was": { ipa: "/wɒz/", pos: "v", vn: "đã là, đã ở" },
+  "were": { ipa: "/wɜː(r)/", pos: "v", vn: "đã là, đã ở" },
+  "be": { ipa: "/biː/", pos: "v", vn: "thì, là, ở" },
+  "been": { ipa: "/biːn/", pos: "v-pp", vn: "đã được, đã từng" },
+  "have": { ipa: "/hæv/", pos: "v", vn: "có" },
+  "has": { ipa: "/hæz/", pos: "v", vn: "có" },
+  "had": { ipa: "/hæd/", pos: "v", vn: "đã có" },
+  "do": { ipa: "/duː/", pos: "v", vn: "làm" },
+  "does": { ipa: "/dʌz/", pos: "v", vn: "làm" },
+  "did": { ipa: "/dɪd/", pos: "v", vn: "đã làm" },
+  "will": { ipa: "/wɪl/", pos: "modal", vn: "sẽ" },
+  "would": { ipa: "/wʊd/", pos: "modal", vn: "sẽ (lịch sự / giả định)" },
+  "can": { ipa: "/kæn/", pos: "modal", vn: "có thể" },
+  "could": { ipa: "/kʊd/", pos: "modal", vn: "có thể" },
+  "should": { ipa: "/ʃʊd/", pos: "modal", vn: "nên" },
+  "must": { ipa: "/mʌst/", pos: "modal", vn: "phải" },
+  "shall": { ipa: "/ʃæl/", pos: "modal", vn: "sẽ, chúng ta hãy" },
+  "let": { ipa: "/let/", pos: "v", vn: "cho phép, hãy (let's)" },
+  "make": { ipa: "/meɪk/", pos: "v", vn: "khiến cho, làm, tạo ra" },
+  "made": { ipa: "/meɪd/", pos: "v-ed", vn: "đã khiến, được tạo ra" },
+  "play": { ipa: "/pleɪ/", pos: "v", vn: "chơi (nhạc cụ), đóng vai" },
+  "playing": { ipa: "/ˈpleɪɪŋ/", pos: "v-ing", vn: "đang chơi" },
+  "sing": { ipa: "/sɪŋ/", pos: "v", vn: "hát" },
+  "singing": { ipa: "/ˈsɪŋɪŋ/", pos: "v-ing/n", vn: "việc ca hát" },
+  "watch": { ipa: "/wɒtʃ/", pos: "v", vn: "xem" },
+  "listen": { ipa: "/ˈlɪsn/", pos: "v", vn: "nghe (listen to)" },
+  "listening": { ipa: "/ˈlɪsnɪŋ/", pos: "v-ing", vn: "việc lắng nghe" },
+  "love": { ipa: "/lʌv/", pos: "v/n", vn: "yêu thích; tình yêu" },
+  "like": { ipa: "/laɪk/", pos: "v/prep", vn: "thích; giống như" },
+  "good": { ipa: "/ɡʊd/", pos: "adj", vn: "tốt, giỏi" },
+  "best": { ipa: "/best/", pos: "adj", vn: "tốt nhất, hay nhất" },
+  "famous": { ipa: "/ˈfeɪməs/", pos: "adj", vn: "nổi tiếng" },
+  "important": { ipa: "/ɪmˈpɔːtnt/", pos: "adj", vn: "quan trọng" },
+  "same": { ipa: "/seɪm/", pos: "adj", vn: "giống nhau" },
+  "different": { ipa: "/ˈdɪfrənt/", pos: "adj", vn: "khác nhau" },
+  "people": { ipa: "/ˈpiːpl/", pos: "n", vn: "mọi người" },
+  "music": { ipa: "/ˈmjuːzɪk/", pos: "n", vn: "âm nhạc" },
+  "song": { ipa: "/sɒŋ/", pos: "n", vn: "bài hát" },
+  "songs": { ipa: "/sɒŋz/", pos: "n (pl)", vn: "các bài hát" },
+  "band": { ipa: "/bænd/", pos: "n", vn: "ban nhạc" },
+  "bands": { ipa: "/bændz/", pos: "n (pl)", vn: "các ban nhạc" },
+  "show": { ipa: "/ʃəʊ/", pos: "n/v", vn: "chương trình biểu diễn; chỉ ra" },
+  "shows": { ipa: "/ʃəʊz/", pos: "n (pl)", vn: "các chương trình" },
+  "programme": { ipa: "/ˈprəʊɡræm/", pos: "n", vn: "chương trình (Anh-Anh)" },
+  "time": { ipa: "/taɪm/", pos: "n", vn: "thời gian, lần" },
+  "year": { ipa: "/jɪə(r)/", pos: "n", vn: "năm" },
+  "years": { ipa: "/jɪəz/", pos: "n (pl)", vn: "nhiều năm" }
+};
+
+function lookupWordInfo(rawWord) {
+  const clean = rawWord.replace(/^[^a-zA-Z0-9'-]+|[^a-zA-Z0-9'-]+$/g, '').trim();
+  const lower = clean.toLowerCase();
+  if (!lower) return null;
+
+  if (DICTIONARY[lower]) {
+    return { word: clean, ...DICTIONARY[lower], lemmaNote: null };
+  }
+
+  // Stemming fallbacks
+  const candidates = [];
+  if (lower.endsWith("ies") && lower.length > 4) candidates.push(lower.slice(0, -3) + "y");
+  if (lower.endsWith("es") && lower.length > 3) candidates.push(lower.slice(0, -2));
+  if (lower.endsWith("s") && lower.length > 2) candidates.push(lower.slice(0, -1));
+  if (lower.endsWith("ed") && lower.length > 3) {
+    candidates.push(lower.slice(0, -2));
+    candidates.push(lower.slice(0, -1));
+  }
+  if (lower.endsWith("ing") && lower.length > 4) {
+    candidates.push(lower.slice(0, -3));
+    candidates.push(lower.slice(0, -3) + "e");
+  }
+  if (lower.endsWith("ly") && lower.length > 4) candidates.push(lower.slice(0, -2));
+
+  for (const cand of candidates) {
+    if (DICTIONARY[cand]) {
+      return {
+        word: clean,
+        ipa: DICTIONARY[cand].ipa,
+        pos: DICTIONARY[cand].pos,
+        vn: DICTIONARY[cand].vn,
+        lemmaNote: `Từ gốc: "${cand}"`
+      };
+    }
+  }
+
+  // Proper nouns in Unit 3
+  const properNouns = {
+    "american": { ipa: "/əˈmerɪkən/", pos: "adj/n", vn: "thuộc nước Mỹ; người Mỹ" },
+    "america": { ipa: "/əˈmerɪkə/", pos: "n", vn: "nước Mỹ" },
+    "hollywood": { ipa: "/ˈhɒliwʊd/", pos: "n", vn: "Hollywood (kinh đô điện ảnh Mỹ)" },
+    "vietnam": { ipa: "/ˌvjetˈnæm/", pos: "n", vn: "Việt Nam" },
+    "vietnamese": { ipa: "/ˌvjetnəˈmiːz/", pos: "adj/n", vn: "thuộc Việt Nam; người Việt Nam" },
+    "korean": { ipa: "/kəˈriːən/", pos: "adj/n", vn: "thuộc Hàn Quốc" },
+    "korea": { ipa: "/kəˈriːə/", pos: "n", vn: "Hàn Quốc" },
+    "british": { ipa: "/ˈbrɪtɪʃ/", pos: "adj", vn: "thuộc nước Anh" },
+    "grammy": { ipa: "/ˈɡræmi/", pos: "n", vn: "Giải thưởng âm nhạc Grammy" },
+    "billboard": { ipa: "/ˈbɪlbɔːd/", pos: "n", vn: "Bảng xếp hạng âm nhạc Billboard" },
+    "chau": { ipa: "/tʃaʊ/", pos: "n", vn: "Chầu (Hát Chầu Văn)" },
+    "van": { ipa: "/væn/", pos: "n", vn: "Văn (Hát Chầu Văn)" },
+    "xoan": { ipa: "/swɒn/", pos: "n", vn: "Xoan (Hát Xoan)" },
+    "hau": { ipa: "/haʊ/", pos: "n", vn: "Hầu (Hát Hầu đồng)" },
+    "blues": { ipa: "/bluːz/", pos: "n", vn: "nhạc Blues" },
+    "mississippi": { ipa: "/ˌmɪsɪˈsɪpi/", pos: "n", vn: "Vùng đồng bằng Mississippi (Mỹ)" },
+    "chicago": { ipa: "/ʃɪˈkɑːɡəʊ/", pos: "n", vn: "Thành phố Chicago (Mỹ)" },
+    "texas": { ipa: "/ˈteksəs/", pos: "n", vn: "Bang Texas (Mỹ)" },
+    "hanoi": { ipa: "/hæˈnɔɪ/", pos: "n", vn: "Thủ đô Hà Nội" },
+    "paris": { ipa: "/ˈpærɪs/", pos: "n", vn: "Thủ đô Paris (Pháp)" }
+  };
+  if (properNouns[lower]) {
+    return { word: clean, ...properNouns[lower], lemmaNote: null };
+  }
+
+  return {
+    word: clean,
+    ipa: `/${lower}/`,
+    pos: "word",
+    vn: `Từ "${clean}" (Bấm loa để nghe phát âm tiếng Anh chuẩn)`,
+    lemmaNote: "Phát âm tự động bằng giọng đọc British English."
+  };
+}
+
+/* ============================================================================
+   2. BRITISH ENGLISH TTS ENGINE
+   ============================================================================ */
+function speakText(text) {
+  if (!text) return;
+  const cleanText = text.replace(/[_/]+/g, ' ').trim();
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = 'en-GB';
+    const rateEl = document.getElementById('speechRateSelect');
+    utterance.rate = rateEl ? parseFloat(rateEl.value) : 0.95;
+    utterance.pitch = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+    const preferredVoice = voices.find(v => v.lang === 'en-GB') || voices.find(v => v.lang.startsWith('en'));
+    if (preferredVoice) utterance.voice = preferredVoice;
+
+    window.speechSynthesis.speak(utterance);
+  }
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+}
+
+/* ============================================================================
+   3. COMPLETE UNIT 3 STUDY TABLES (40 VOCAB, 30 STRUCTURES, 71 TO-V, 5 BARE-V)
+   ============================================================================ */
+const STUDY_VOCAB = [
+  { stt: 1, words: [{ w: "Popular", ipa: "/ˈpɒpjələ(r)/", pos: "adj", vn: "nổi tiếng, phổ biến" }] },
+  { stt: 2, words: [{ w: "Talented", ipa: "/ˈtæləntɪd/", pos: "adj", vn: "thần đồng, có tài năng về gì đó" }] },
+  { stt: 3, words: [{ w: "Instrument", ipa: "/ˈɪnstrəmənt/", pos: "n", vn: "dụng cụ, nhạc cụ" }] },
+  { stt: 4, words: [{ w: "Award", ipa: "/əˈwɔːd/", pos: "v/n", vn: "thưởng, trao thưởng; phần thưởng" }] },
+  { stt: 5, words: [{ w: "Trumpet", ipa: "/ˈtrʌmpɪt/", pos: "n/v", vn: "kèn trompet; thổi kèn trompet" }] },
+  { stt: 6, words: [{ w: "Teenager", ipa: "/ˈtiːneɪdʒə(r)/", pos: "n", vn: "thanh, thiếu niên" }] },
+  { stt: 7, words: [{ w: "Upload", ipa: "/ˌʌpˈləʊd/", pos: "v", vn: "đăng tải, tải lên" }] },
+  { stt: 8, words: [{ w: "View", ipa: "/vjuː/", pos: "n/v", vn: "quang cảnh, quan điểm, tầm nhìn; nhìn, đánh giá" }] },
+  { stt: 9, words: [
+      { w: "Perform", ipa: "/pəˈfɔːm/", pos: "v", vn: "tiến hành, biểu diễn" },
+      { w: "Performance", ipa: "/pəˈfɔːməns/", pos: "n", vn: "sự thể hiện, cuộc biểu diễn" },
+      { w: "Performer", ipa: "/pəˈfɔːmə(r)/", pos: "n", vn: "người biểu diễn" }
+  ]},
+  { stt: 10, words: [
+      { w: "Judge", ipa: "/dʒʌdʒ/", pos: "v/n", vn: "xét xử, xem xét, đánh giá; giám khảo" },
+      { w: "Judgement", ipa: "/ˈdʒʌdʒmənt/", pos: "n", vn: "sự xem xét, sự đánh giá" }
+  ]},
+  { stt: 11, words: [
+      { w: "Audience", ipa: "/ˈɔːdiəns/", pos: "n", vn: "khán giả, thính giả (xem biểu diễn âm nhạc, kịch, diễn thuyết)" },
+      { w: "Viewer", ipa: "/ˈvjuːə(r)/", pos: "n", vn: "người xem (qua truyền hình, video...)" },
+      { w: "Spectator", ipa: "/spekˈteɪtə(r)/", pos: "n", vn: "người xem, khán giả (xem trận đấu thể thao)" },
+      { w: "Onlooker", ipa: "/ˈɒnlʊkə(r)/", pos: "n", vn: "người đứng ngoài xem một vụ việc gì đó" }
+  ]},
+  { stt: 12, words: [{ w: "Recording", ipa: "/rɪˈkɔːdɪŋ/", pos: "n", vn: "bản ghi âm" }] },
+  { stt: 13, words: [{ w: "Result", ipa: "/rɪˈzʌlt/", pos: "n", vn: "kết quả" }] },
+  { stt: 14, words: [
+      { w: "Compete", ipa: "/kəmˈpiːt/", pos: "v", vn: "cạnh tranh, đua tranh" },
+      { w: "Competition", ipa: "/ˌkɒmpəˈtɪʃn/", pos: "n", vn: "sự cạnh tranh, cuộc thi" },
+      { w: "Competitor", ipa: "/kəmˈpetɪtə(r)/", pos: "n", vn: "đối thủ cạnh tranh" },
+      { w: "Competitive", ipa: "/kəmˈpetətɪv/", pos: "adj", vn: "mang tính cạnh tranh" }
+  ]},
+  { stt: 15, words: [
+      { w: "Music", ipa: "/ˈmjuːzɪk/", pos: "n", vn: "âm nhạc" },
+      { w: "Musical", ipa: "/ˈmjuːzɪkl/", pos: "adj", vn: "thuộc âm nhạc, du dương" },
+      { w: "Musician", ipa: "/mjuˈzɪʃn/", pos: "n", vn: "nhà soạn nhạc; nhạc sĩ, nhạc công" },
+      { w: "Musicality", ipa: "/ˌmjuːzɪˈkæləti/", pos: "n", vn: "khả năng âm nhạc, năng khiếu âm nhạc" }
+  ]},
+  { stt: 16, words: [{ w: "Charity", ipa: "/ˈtʃærəti/", pos: "n", vn: "lòng nhân đức, hội từ thiện" }] },
+  { stt: 17, words: [{ w: "TV series", ipa: "/ˌtiːˈviː ˈsɪəriːz/", pos: "n", vn: "loạt phim truyền hình" }] },
+  { stt: 18, words: [{ w: "Reality", ipa: "/riˈæləti/", pos: "n", vn: "thực tế, điều có thật" }] },
+  { stt: 19, words: [
+      { w: "Participate", ipa: "/pɑːˈtɪsɪpeɪt/", pos: "v", vn: "tham dự, tham gia" },
+      { w: "Participation", ipa: "/pɑːˌtɪsɪˈpeɪʃn/", pos: "n", vn: "sự tham dự, sự tham gia" },
+      { w: "Participant", ipa: "/pɑːˈtɪsɪpənt/", pos: "n", vn: "người tham dự, thí sinh" }
+  ]},
+  { stt: 20, words: [{ w: "Ordinary", ipa: "/ˈɔːdnri/", pos: "adj", vn: "bình thường" }] },
+  { stt: 21, words: [{ w: "Semi-final", ipa: "/ˌsemi ˈfaɪnl/", pos: "n", vn: "vòng bán kết" }] },
+  { stt: 22, words: [{ w: "Onwards", ipa: "/ˈɒnwədz/", pos: "adv", vn: "trở đi (từ ... trở đi)" }] },
+  { stt: 23, words: [{ w: "Eliminate", ipa: "/ɪˈlɪmɪneɪt/", pos: "v", vn: "loại bỏ" }] },
+  { stt: 24, words: [{ w: "Argument", ipa: "/ˈɑːɡjumənt/", pos: "n", vn: "sự tranh cãi" }] },
+  { stt: 25, words: [{ w: "Stage", ipa: "/steɪdʒ/", pos: "n", vn: "sân khấu" }] },
+  { stt: 26, words: [{ w: "Preferred", ipa: "/prɪˈfɜːd/", pos: "adj", vn: "được ưu tiên, được ưa thích" }] },
+  { stt: 27, words: [{ w: "Runner-up", ipa: "/ˌrʌnər ˈʌp/", pos: "n", vn: "người/đội đứng thứ nhì trong cuộc thi" }] },
+  { stt: 28, words: [{ w: "Cash", ipa: "/kæʃ/", pos: "n", vn: "tiền mặt" }] },
+  { stt: 29, words: [{ w: "Ancient", ipa: "/ˈeɪnʃənt/", pos: "adj", vn: "cổ đại, cổ xưa" }] },
+  { stt: 30, words: [{ w: "Combine", ipa: "/kəmˈbaɪn/", pos: "v", vn: "kết hợp" }] },
+  { stt: 31, words: [{ w: "Praise", ipa: "/preɪz/", pos: "v", vn: "khen ngợi, tán dương" }] },
+  { stt: 32, words: [{ w: "National hero", ipa: "/ˈnæʃnəl ˈhɪərəʊ/", pos: "n", vn: "anh hùng dân tộc" }] },
+  { stt: 33, words: [{ w: "Worship", ipa: "/ˈwɜːʃɪp/", pos: "v/n", vn: "thờ, tôn sùng; sự tôn sùng" }] },
+  { stt: 34, words: [{ w: "Chant", ipa: "/tʃɑːnt/", pos: "v", vn: "tụng kinh, hát thánh ca" }] },
+  { stt: 35, words: [{ w: "Psychic", ipa: "/ˈsaɪkɪk/", pos: "adj", vn: "thuộc tâm linh; ông/bà đồng" }] },
+  { stt: 36, words: [{ w: "Moon-shaped lute", ipa: "/ˈmuːn ʃeɪpt luːt/", pos: "n", vn: "đàn nguyệt" }] },
+  { stt: 37, words: [{ w: "Bamboo clapper", ipa: "/ˌbæmˈbuː ˈklæpə(r)/", pos: "n", vn: "phách tre, cái kẹp tre" }] },
+  { stt: 38, words: [{ w: "Gong", ipa: "/ɡɒŋ/", pos: "n", vn: "cái chiêng, cồng" }] },
+  { stt: 39, words: [{ w: "Costume", ipa: "/ˈkɒstjuːm/", pos: "n", vn: "trang phục" }] },
+  { stt: 40, words: [
+      { w: "Culture", ipa: "/ˈkʌltʃə(r)/", pos: "n", vn: "văn hóa" },
+      { w: "Cultural", ipa: "/ˈkʌltʃərəl/", pos: "adj", vn: "thuộc văn hóa" }
+  ]}
+];
+
+const STUDY_STRUCTURES = [
+  { stt: 1, en: "Be popular with", vn: "phổ biến với" },
+  { stt: 2, en: "Learn to do sth", vn: "học để làm cái gì" },
+  { stt: 3, en: "Be famous for", vn: "nổi tiếng vì" },
+  { stt: 4, en: "Be good at sth/doing sth / Be good for sth/sb", vn: "tốt, giỏi làm gì / tốt cho ai, cái gì" },
+  { stt: 5, en: "Have natural ability to do sth", vn: "có tài năng thiên bẩm để làm gì" },
+  { stt: 6, en: "In order to do sth = so as to do sth", vn: "để làm gì" },
+  { stt: 7, en: "Decide on sth", vn: "quyết định về cái gì" },
+  { stt: 8, en: "Invite sb to do sth", vn: "mời ai đó làm gì" },
+  { stt: 9, en: "Expect sb to do sth / Expect to do sth", vn: "mong chờ ai làm gì / mong chờ làm gì" },
+  { stt: 10, en: "Plan to do sth", vn: "dự định, lên kế hoạch làm gì" },
+  { stt: 11, en: "Want (sb) to do sth", vn: "muốn (ai đó) làm gì" },
+  { stt: 12, en: "Promise to do sth", vn: "hứa sẽ làm gì" },
+  { stt: 13, en: "Agree to do sth", vn: "đồng ý sẽ làm gì" },
+  { stt: 14, en: "Hope to do sth", vn: "hy vọng làm gì" },
+  { stt: 15, en: "Hesitate to do sth", vn: "lưỡng lự, do dự làm gì" },
+  { stt: 16, en: "Ask sb to do sth", vn: "bảo, yêu cầu ai làm gì" },
+  { stt: 17, en: "Make sb do sth", vn: "khiến ai đó làm gì" },
+  { stt: 18, en: "Let sb do sth = allow/permit sb to do sth", vn: "cho phép ai đó làm gì" },
+  { stt: 19, en: "Hear/see/notice sb do sth / doing sth", vn: "nghe/nhìn thấy ai đã làm gì / đang làm gì" },
+  { stt: 20, en: "Delay doing sth", vn: "trì hoãn việc làm gì" },
+  { stt: 21, en: "Identify with sb", vn: "đồng cảm, ủng hộ ai" },
+  { stt: 22, en: "In search of", vn: "đang tìm kiếm..." },
+  { stt: 23, en: "Vote for", vn: "bầu cho, bỏ phiếu cho" },
+  { stt: 24, en: "Play an important role/part in sth", vn: "đóng vai trò quan trọng trong việc gì" },
+  { stt: 25, en: "Dress up", vn: "ăn diện, ăn mặc đẹp" },
+  { stt: 26, en: "Give one’s scores", vn: "cho ai đó điểm" },
+  { stt: 27, en: "Come up with", vn: "nghĩ ra, nảy ra" },
+  { stt: 28, en: "Have a chance to do sth", vn: "có cơ hội được làm gì" },
+  { stt: 29, en: "Take place", vn: "diễn ra" },
+  { stt: 30, en: "Depend on", vn: "phụ thuộc vào" }
+];
+
+const TO_V_LIST = [
+  "Afford to do sth (có đủ khả năng)", "Agree to do sth (đồng ý)", "Arrange to do sth (sắp xếp)", "Appear to do sth (dường như)",
+  "Ask to do sth (xin phép)", "Attempt to do sth (nỗ lực)", "Care to do sth (quan tâm)", "Choose to do sth (chọn)",
+  "Claim to do sth (thú nhận)", "Decide to do sth (quyết định)", "Demand to do sth (yêu cầu)", "Deserve to do sth (xứng đáng)",
+  "Expect to do sth (mong đợi)", "Fail to do sth (thất bại)", "Happen to do sth (tình cờ)", "Hesitate to do sth (do dự)",
+  "Hope to do sth (hy vọng)", "Intend to do sth (dự định)", "Learn to do sth (học)", "Manage to do sth (xoay xở)",
+  "Neglect to do sth (sao nhãng)", "Offer to do sth (đề nghị)", "Plan to do sth (có kế hoạch)", "Prepare to do sth (chuẩn bị)",
+  "Pretend to do sth (giả vờ)", "Promise to do sth (hứa)", "Propose to do sth (đề xuất)", "Refuse to do sth (từ chối)",
+  "Seem to do sth (dường như)", "Swear to do sth (thề)", "Tend to do sth (có khuynh hướng)", "Threaten to do sth (dọa)",
+  "Vow to do sth (thề)", "Wait to do sth (chờ)", "Want to do sth (muốn)", "Wish to do sth (ước mơ)",
+  "Would like to do sth (muốn/thích)", "Yearn/desire to do sth (khát khao)", "Tell/ask sb to do sth (bảo ai)", "Assume sb to do sth (cho rằng)",
+  "Beg sb to do sth (cầu xin)", "Believe sb to do sth (tin tưởng)", "Cause sb to do sth (khiến cho)", "Challenge sb to do sth (mời tham gia)",
+  "Command sb to do sth (yêu cầu)", "Compel sb to do sth (bắt buộc)", "Consider sb to do sth (xem xét)", "Enable sb to do sth (làm cho có thể)",
+  "Encourage sb to do sth (khuyến khích)", "Expect sb to do sth (mong đợi)", "Forbid sb to do sth (cấm)", "Force sb to do sth (ép buộc)",
+  "Get sb to do sth (bảo ai)", "Instruct sb to do sth (chỉ dẫn)", "Invite sb to do sth (mời)", "Order sb to do sth (ra lệnh)",
+  "Prefer sb to do sth (muốn hơn)", "Persuade sb to do sth (thuyết phục)", "Remind sb to do sth (nhắc nhở)", "Request sb to do sth (đòi hỏi)",
+  "Warn sb not to do sth (cảnh báo)", "Teach sb to do sth (dạy)", "Urge sb to do sth (hối thúc)", "Tempt sb to do sth (xúi giục)",
+  "Want sb to do sth (muốn ai)", "To/in order to/so as to + V (để làm gì)", "It takes sb + time + to V (mất bao lâu)", "Be about to V (chuẩn bị làm gì)",
+  "How/when/where/what/who + To V", "Find it adj + to V (thấy thế nào khi làm)", "The first/second/.../last/only + to V"
+];
+
+/* ============================================================================
+   4. ALL PRACTICE SECTIONS & TESTS (153 QUESTIONS TOTAL)
+   ============================================================================ */
+const SECTIONS = [
+  {
+    id: "study",
+    group: "Reference Hub",
+    title: "I–III. Vocab, Structures & Grammar",
+    shortTitle: "Study Hub",
+    icon: "📚",
+    desc: "40 Vocabulary entries, 30 Structures, Compound Sentences, 71 To-V & 5 Bare-V rules.",
+    isStudy: true
+  },
+  {
+    id: "phonetics",
+    group: "IV. Practice Exercises",
+    title: "A. Phonetics (Pronunciation & Stress)",
+    shortTitle: "A. Phonetics",
+    icon: "🗣️",
+    desc: "10 questions testing pronunciation and primary word stress.",
+    subsections: [
+      {
+        title: "1. Mark the letter A, B, C, or D to indicate the word whose underlined part differs in pronunciation.",
+        questions: [
+          { id: "u3_ph_p1", num: 1, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["tr<u>a</u>vel", "t<u>a</u>lented", "<u>a</u>ward", "ch<u>a</u>rity"], answer: 2, exp: "C. award /əˈwɔːd/ phát âm là /ə/, còn A. travel, B. talented, D. charity phát âm là /æ/." },
+          { id: "u3_ph_p2", num: 2, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["res<u>u</u>lt", "m<u>u</u>sic", "y<u>u</u>mmy", "dr<u>u</u>m"], answer: 1, exp: "B. music /ˈmjuːzɪk/ phát âm là /juː/, còn A. result, C. yummy, D. drum phát âm là /ʌ/." },
+          { id: "u3_ph_p3", num: 3, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["ex<u>c</u>ited", "be<u>c</u>ause", "<u>c</u>ool", "<u>c</u>ompete"], answer: 0, exp: "A. excited /ɪkˈsaɪtɪd/ phát âm là /s/, còn B. because, C. cool, D. compete phát âm là /k/." },
+          { id: "u3_ph_p4", num: 4, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["sta<u>g</u>e", "to<u>g</u>ether", "messa<u>g</u>e", "jud<u>g</u>e"], answer: 1, exp: "B. together /təˈɡeðə/ phát âm là /ɡ/, còn A. stage, C. message, D. judge phát âm là /dʒ/." },
+          { id: "u3_ph_p5", num: 5, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["re<u>c</u>ording", "re<u>c</u>eive", "spe<u>c</u>tator", "be<u>c</u>ome"], answer: 1, exp: "B. receive /rɪˈsiːv/ phát âm là /s/, còn A. recording, C. spectator, D. become phát âm là /k/." }
+        ]
+      },
+      {
+        title: "2. Mark the letter A, B, C, or D to indicate the word that differs in primary stress.",
+        questions: [
+          { id: "u3_ph_s1", num: 1, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["amazing", "beautiful", "teenager", "musical"], answer: 0, exp: "A. amazing /əˈmeɪzɪŋ/ nhấn âm 2, còn B. beautiful, C. teenager, D. musical nhấn âm 1." },
+          { id: "u3_ph_s2", num: 2, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["social", "trumpet", "couple", "upload"], answer: 3, exp: "D. upload /ˌʌpˈləʊd/ nhấn âm 2, còn A. social, B. trumpet, C. couple nhấn âm 1." },
+          { id: "u3_ph_s3", num: 3, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["perform", "season", "local", "total"], answer: 0, exp: "A. perform /pəˈfɔːm/ nhấn âm 2, còn B. season, C. local, D. total nhấn âm 1." },
+          { id: "u3_ph_s4", num: 4, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["instrument", "popular", "performance", "media"], answer: 2, exp: "C. performance /pəˈfɔːməns/ nhấn âm 2, còn A. instrument, B. popular, D. media nhấn âm 1." },
+          { id: "u3_ph_s5", num: 5, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["identify", "competition", "participant", "eliminate"], answer: 1, exp: "B. competition /ˌkɒmpəˈtɪʃn/ nhấn âm 3, còn A. identify, C. participant, D. eliminate nhấn âm 2." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "vocabulary",
+    group: "IV. Practice Exercises",
+    title: "B. Vocabulary & Structures (40 Questions)",
+    shortTitle: "B. Vocabulary",
+    icon: "🎤",
+    desc: "Closest/Opposite in meaning, Word forms, Multiple Choice, Prepositions, and Error Correction.",
+    subsections: [
+      {
+        title: "1. Mark the word(s) CLOSEST in meaning to the underlined word(s).",
+        questions: [
+          { id: "u3_v_c1", num: 1, type: "mcq", prompt: "On the final night, the most <u>popular</u> singer becomes the winner of that American Idol season.", options: ["well-known", "common", "well-received", "well-done"], answer: 0, exp: "'popular' = nổi tiếng, được yêu thích rộng rãi = 'well-known'." },
+          { id: "u3_v_c2", num: 2, type: "mcq", prompt: "The rule is the singer with the lowest number of votes is <u>eliminated</u>.", options: ["dropped", "expelled", "knocked out", "put out"], answer: 2, exp: "'eliminated' (bị loại khỏi cuộc thi) = 'knocked out'." },
+          { id: "u3_v_c3", num: 3, type: "mcq", prompt: "The participants in this programme are ordinary people whom the audience can really <u>identify with</u>.", options: ["recognize", "support", "remember", "establish"], answer: 1, exp: "'identify with' = đồng cảm, ủng hộ = 'support'." },
+          { id: "u3_v_c4", num: 4, type: "mcq", prompt: "Judges travel all around America <u>in search of</u> the best singers and bring them to Hollywood.", options: ["chasing", "doing experiments", "studying", "looking for"], answer: 3, exp: "'in search of' = đang tìm kiếm = 'looking for'." },
+          { id: "u3_v_c5", num: 5, type: "mcq", prompt: "Their different opinions and interesting <u>arguments</u> make the show very exciting.", options: ["proverbs", "sayings", "points of view", "slogans"], answer: 2, exp: "'arguments' (lập luận, quan điểm tranh luận) = 'points of view'." }
+        ]
+      },
+      {
+        title: "2. Mark the word(s) OPPOSITE in meaning to the underlined word(s).",
+        questions: [
+          { id: "u3_v_o1", num: 1, type: "mcq", prompt: "Chau van singing is an <u>ancient</u> form of Vietnamese performance art which combines singing and dancing.", options: ["modern", "young", "old-fashioned", "late"], answer: 0, exp: "'ancient' (cổ đại, cổ xưa) >< 'modern' (hiện đại)." },
+          { id: "u3_v_o2", num: 2, type: "mcq", prompt: "As a form of traditional performance art, Chau van singing was <u>recognised</u> as part of Vietnamese national culture.", options: ["acknowledged", "conceded", "unidentified", "accepted"], answer: 2, exp: "'recognised' (được công nhận) >< 'unidentified' (không được nhận diện/công nhận)." },
+          { id: "u3_v_o3", num: 3, type: "mcq", prompt: "He is a <u>talented</u> artist, and he received several awards.", options: ["ancient", "talentless", "gifted", "brilliant"], answer: 1, exp: "'talented' (có tài năng) >< 'talentless' (bất tài, không có năng khiếu)." },
+          { id: "u3_v_o4", num: 4, type: "mcq", prompt: "Due to the bad weather, the band decided to <u>delay</u> their live concert.", options: ["speed up", "promote", "hurry", "slow down"], answer: 0, exp: "'delay' (trì hoãn) >< 'speed up' (đẩy nhanh tiến độ)." },
+          { id: "u3_v_o5", num: 5, type: "mcq", prompt: "Judges play an important role in the competition. Their different opinions and interesting <u>arguments</u> make the show very exciting.", options: ["disagreements", "comments", "agreements", "discussions"], answer: 2, exp: "'arguments' (sự tranh cãi, bất đồng) >< 'agreements' (sự đồng thuận)." }
+        ]
+      },
+      {
+        title: "3. Give the correct forms of words in brackets.",
+        questions: [
+          { id: "u3_v_wf1", num: 1, type: "input", prompt: "When he was a teenager, he (PERFORMANCE) ______ at the local theatre in his hometown during the tourist season.", acceptable: ["performed"], hint: "Quá khứ đơn của động từ 'perform'.", exp: "Đáp án: performed (thì quá khứ đơn phù hợp với 'When he was a teenager')." },
+          { id: "u3_v_wf2", num: 2, type: "input", prompt: "He has a nice voice, and he is a(n) (MUSIC) ______ .", acceptable: ["musician"], hint: "Danh từ chỉ người chơi nhạc/sáng tác nhạc.", exp: "Đáp án: musician (nhạc sĩ, nhạc công)." },
+          { id: "u3_v_wf3", num: 3, type: "input", prompt: "She was invited to be an audience member in a popular TV (TALENTED) ______ show.", acceptable: ["talent"], hint: "Cụm danh từ: 'TV ______ show' (chương trình tìm kiếm tài năng).", exp: "Đáp án: talent (TV talent show = chương trình tìm kiếm tài năng trên truyền hình)." },
+          { id: "u3_v_wf4", num: 4, type: "input", prompt: "At that time, there were many movies and TV series, but no reality (COMPETE) ______ on TV.", acceptable: ["competitions", "competition"], hint: "Danh từ của 'compete' (reality competition = cuộc thi thực tế).", exp: "Đáp án: competitions / competition (các cuộc thi truyền hình thực tế)." },
+          { id: "u3_v_wf5", num: 5, type: "input", prompt: "The first season of Vietnam Idol included three stages: short performances to choose from (PARTICIPATE) ______ , semi-finals and finals.", acceptable: ["participants"], hint: "Danh từ chỉ người tham gia số nhiều.", exp: "Đáp án: participants (những người tham gia, thí sinh)." }
+        ]
+      },
+      {
+        title: "4. Mark the letter A, B, C, or D to indicate the correct answer.",
+        questions: [
+          { id: "u3_v_mc1", num: 1, type: "mcq", prompt: "People watch American Idol not only to see the participants sing, but also to hear the comments of the ______, who play an important role in the competition.", options: ["referees", "assessors", "viewers", "judges"], answer: 3, exp: "'judges' = ban giám khảo đưa ra nhận xét trong cuộc thi âm nhạc." },
+          { id: "u3_v_mc2", num: 2, type: "mcq", prompt: "In the show, participants will dress up and perform as famous international or local ______ in a live show.", options: ["spectators", "artists", "judges", "runners-up"], answer: 1, exp: "'artists' = các nghệ sĩ nổi tiếng." },
+          { id: "u3_v_mc3", num: 3, type: "mcq", prompt: "A/An ______ is a person who comes second in a race or competition.", options: ["winner", "viewer", "runner-up", "actor"], answer: 2, exp: "'runner-up' = á quân, người về nhì." },
+          { id: "u3_v_mc4", num: 4, type: "mcq", prompt: "On the final night, TV audiences can ______ their preferred performance.", options: ["vote for", "dress up", "take place", "depend on"], answer: 0, exp: "'vote for' = bình chọn cho tiết mục yêu thích." },
+          { id: "u3_v_mc5", num: 5, type: "mcq", prompt: "The winner of the show will receive a ______ prize besides a big bunch of flowers.", options: ["money", "card", "virtual", "cash"], answer: 3, exp: "'cash prize' = giải thưởng tiền mặt." },
+          { id: "u3_v_mc6", num: 6, type: "mcq", prompt: "Many famous bands and singers from all over the world were really cool on ______ while the audience shouted.", options: ["playground", "stage", "air", "floor"], answer: 1, exp: "'on stage' = trên sân khấu." },
+          { id: "u3_v_mc7", num: 7, type: "mcq", prompt: "This year the festival ______ in a big country park, so there was plenty of space for us to enjoy the music and relax.", options: ["taking place", "taken place", "took place", "take place"], answer: 2, exp: "Có 'was' phía sau -> quá khứ đơn: 'took place' (đã diễn ra)." },
+          { id: "u3_v_mc8", num: 8, type: "mcq", prompt: "Audiences play an important ______ in the success of a show on TV.", options: ["role", "actress", "position", "member"], answer: 0, exp: "'play an important role in sth' = đóng vai trò quan trọng." },
+          { id: "u3_v_mc9", num: 9, type: "mcq", prompt: "Many famous artists are going to ______ in the programme at the Modern Arts Centre.", options: ["act", "show", "disappear", "perform"], answer: 3, exp: "'perform' = biểu diễn." },
+          { id: "u3_v_mc10", num: 10, type: "mcq", prompt: "The style of clothes, hats, and belts ______ on the rank of the gods or saints the performers worship in Chau Van singing.", options: ["depends", "takes", "lives", "decides"], answer: 0, exp: "'depend on' = phụ thuộc vào." },
+          { id: "u3_v_mc11", num: 11, type: "mcq", prompt: "Their favourite music is K-pop and British or American pop music as they are big ______ of Korean and American music.", options: ["participants", "competitors", "fans", "singers"], answer: 2, exp: "'big fans of...' = người hâm mộ cuồng nhiệt." },
+          { id: "u3_v_mc12", num: 12, type: "mcq", prompt: "Going to ______ is usually popular among teenagers, but only eight people said that they like going to such music events.", options: ["cinemas", "concerts", "art exhibition", "stadiums"], answer: 1, exp: "'concerts' = các buổi hòa nhạc, sự kiện âm nhạc." },
+          { id: "u3_v_mc13", num: 13, type: "mcq", prompt: "To develop her musical talent, her father ______ her sing at family gatherings.", options: ["made", "hesitated", "invited", "planned"], answer: 0, exp: "Cấu trúc 'make sb do sth' (V nguyên mẫu 'sing' không có 'to')." },
+          { id: "u3_v_mc14", num: 14, type: "mcq", prompt: "He has received several ______ such as the Grammy, Billboard Music and Teen Choice Awards.", options: ["gifts", "prizes", "scholarships", "awards"], answer: 3, exp: "'awards' = các giải thưởng chính thức (Grammy, Billboard...)." },
+          { id: "u3_v_mc15", num: 15, type: "mcq", prompt: "His mother started to ______ his cover song videos on social media, which made him an online star within a couple of months.", options: ["download", "load", "upload", "unload"], answer: 2, exp: "'upload' = đăng tải video lên mạng xã hội." }
+        ]
+      },
+      {
+        title: "5. Fill in the blanks with suitable prepositions.",
+        questions: [
+          { id: "u3_v_pr1", num: 1, type: "input", prompt: "His beautiful songs have helped bring more love ______ people's lives.", acceptable: ["into", "to"], hint: "bring sth ____ someone's life = mang điều gì vào cuộc sống", exp: "Đáp án: into / to." },
+          { id: "u3_v_pr2", num: 2, type: "input", prompt: "Her fans planned ______ send her a surprise present on her birthday.", acceptable: ["to"], hint: "plan ____ do sth = lên kế hoạch làm gì", exp: "Đáp án: to (planned to send)." },
+          { id: "u3_v_pr3", num: 3, type: "input", prompt: "Audiences can vote ______ their preferred singers online or through text messaging in the programme.", acceptable: ["for"], hint: "vote ____ sb = bình chọn cho ai", exp: "Đáp án: for." },
+          { id: "u3_v_pr4", num: 4, type: "input", prompt: "All music shows or competitions are organised in search ______ the most wanted singers.", acceptable: ["of"], hint: "in search ____ = đang tìm kiếm", exp: "Đáp án: of." },
+          { id: "u3_v_pr5", num: 5, type: "input", prompt: "TV series is a set of TV programmes ______ the same subject.", acceptable: ["on", "about"], hint: "programmes ____ the same subject = chương trình về cùng một chủ đề", exp: "Đáp án: on / about." }
+        ]
+      },
+      {
+        title: "6. Error Correction: Mark the underlined part (A, B, C, or D) that needs correction.",
+        questions: [
+          { id: "u3_v_ec1", num: 1, type: "mcq", prompt: "People watch American Idol not only <u>in order see</u> (A) the participants <u>sing</u> (B), but also <u>to hear</u> (C) the comments of <u>the judges</u> (D).", options: ["A. in order see", "B. sing", "C. to hear", "D. the judges"], answer: 0, exp: "Sửa A: in order see → in order to see (cấu trúc 'in order to + V(bare)')." },
+          { id: "u3_v_ec2", num: 2, type: "mcq", prompt: "On the final night, <u>TV spectators</u> (A) can see <u>the best</u> (B) performances <u>by</u> (C) the best <u>artists</u> (D).", options: ["A. TV spectators", "B. the best", "C. by", "D. artists"], answer: 0, exp: "Sửa A: TV spectators → TV viewers / TV audiences ('spectators' dùng cho khán giả xem thể thao)." },
+          { id: "u3_v_ec3", num: 3, type: "mcq", prompt: "The organisers have finished <u>preparations</u> (A) for the festival <u>which</u> (B) <u>held</u> (C) on the beach <u>last year</u> (D).", options: ["A. preparations", "B. which", "C. held", "D. last year"], answer: 2, exp: "Sửa C: held → was held (bị động quá khứ đơn: lễ hội ĐƯỢC tổ chức)." },
+          { id: "u3_v_ec4", num: 4, type: "mcq", prompt: "We <u>had a chance</u> (A) to see our favourite idols perform <u>lively</u> (B) and <u>listen to</u> (C) their greatest <u>hits</u> (D).", options: ["A. had a chance", "B. lively", "C. listen to", "D. hits"], answer: 1, exp: "Sửa B: lively → live (biểu diễn trực tiếp: perform live)." },
+          { id: "u3_v_ec5", num: 5, type: "mcq", prompt: "His daughter <u>has</u> (A) natural <u>able</u> (B) <u>to play</u> (C) the piano and write <u>music</u> (D).", options: ["A. has", "B. able", "C. to play", "D. music"], answer: 1, exp: "Sửa B: able → ability (cụm từ: have natural ability to do sth)." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "grammar",
+    group: "IV. Practice Exercises",
+    title: "C. Grammar (To-V, Bare-V & Compound Sentences — 30 Qs)",
+    shortTitle: "C. Grammar",
+    icon: "⚙️",
+    desc: "Multiple Choice (1–15) and Error Correction (16–30).",
+    subsections: [
+      {
+        title: "1. Mark the letter A, B, C, or D to indicate the correct answer (1–15).",
+        questions: [
+          { id: "u3_gr1", num: 1, type: "mcq", prompt: "Tom said that he could ______ me with this assignment.", options: ["helped", "helping", "to help", "help"], answer: 3, exp: "Sau động từ khuyết thiếu 'could' + V(bare) -> 'help'." },
+          { id: "u3_gr2", num: 2, type: "mcq", prompt: "John made me ______ a lot with his hilarious jokes.", options: ["laughing", "to laugh", "laugh", "laughed"], answer: 2, exp: "make sb do sth -> 'laugh'." },
+          { id: "u3_gr3", num: 3, type: "mcq", prompt: "I’d like ______ all of you to enjoy my party this Friday.", options: ["to invite", "inviting", "invite", "not invite"], answer: 0, exp: "would like + to V -> 'to invite'." },
+          { id: "u3_gr4", num: 4, type: "mcq", prompt: "We expect Linh ______ to the airport late as the plane will take off in 15 minutes.", options: ["to come", "not to come", "not coming", "coming"], answer: 1, exp: "expect sb not to do sth (mong Linh KHÔNG đến muộn)." },
+          { id: "u3_gr5", num: 5, type: "mcq", prompt: "You'd better ______ out with your friends as it is very dangerous in the evening.", options: ["went", "go", "going", "to go"], answer: 1, exp: "had better + V(bare) -> 'go'." },
+          { id: "u3_gr6", num: 6, type: "mcq", prompt: "My parents let my sister ______ camping with her friends in the mountains.", options: ["not go", "going", "go", "to go"], answer: 2, exp: "let sb do sth -> 'go'." },
+          { id: "u3_gr7", num: 7, type: "mcq", prompt: "We intend ______ him the truth for fear that he’ll fly into a fit of madness.", options: ["to tell", "telling", "not tell", "not to tell"], answer: 3, exp: "intend not to do sth (dự định KHÔNG nói sự thật vì sợ anh ấy nổi điên)." },
+          { id: "u3_gr8", num: 8, type: "mcq", prompt: "My family really loves Japanese food, ______ we order it twice a week.", options: ["yet", "so", "but", "nor"], answer: 1, exp: "Chỉ kết quả -> dùng liên từ 'so' (vì vậy)." },
+          { id: "u3_gr9", num: 9, type: "mcq", prompt: "These games are challenging, ______ it's not easy to spend little time playing them.", options: ["so", "and", "for", "or"], answer: 0, exp: "Chỉ hệ quả -> dùng 'so' (vì vậy)." },
+          { id: "u3_gr10", num: 10, type: "mcq", prompt: "Smoking is extremely detrimental to health, ______ many people continue to smoke anyway.", options: ["nor", "so", "yet", "then"], answer: 2, exp: "Hai vế tương phản -> dùng 'yet' (tuy nhiên / thế mà)." },
+          { id: "u3_gr11", num: 11, type: "mcq", prompt: "We were lost in the forest, ______ luckily my friend had a map in his backpack.", options: ["and", "so", "for", "but"], answer: 3, exp: "Hai vế đối lập (bị lạc — nhưng may mắn có bản đồ) -> dùng 'but'." },
+          { id: "u3_gr12", num: 12, type: "mcq", prompt: "Would you like a cup of milk tea ______ a cup of hot chocolate after dinner?", options: ["and", "or", "yet", "so"], answer: 1, exp: "Câu hỏi lựa chọn -> dùng 'or' (hay là)." },
+          { id: "u3_gr13", num: 13, type: "mcq", prompt: "Minh had his teeth decayed, ______ he refused to see the dentist.", options: ["and", "so", "or", "but"], answer: 3, exp: "Tương phản (bị sâu răng — nhưng từ chối đi nha sĩ) -> dùng 'but'." },
+          { id: "u3_gr14", num: 14, type: "mcq", prompt: "Anna thinks she ought to go to the university, ______ she wants to get qualifications for her dream job.", options: ["and", "yet", "for", "so"], answer: 2, exp: "Liên từ 'for' mang nghĩa giải thích nguyên nhân (= bởi vì)." },
+          { id: "u3_gr15", num: 15, type: "mcq", prompt: "He invested a lot of money in this business, ______ it went bankrupt in a very short time.", options: ["but", "and", "for", "nor"], answer: 0, exp: "Tương phản (đầu tư nhiều tiền — nhưng nhanh chóng phá sản) -> dùng 'but'." }
+        ]
+      },
+      {
+        title: "2. Error Correction: Mark the underlined part (A, B, C, or D) that needs correction (16–30).",
+        questions: [
+          { id: "u3_gr16", num: 16, type: "mcq", prompt: "Sue plans <u>study</u> (A) abroad next year <u>according to</u> (B) her <u>parent’s</u> (C) <u>advice</u> (D).", options: ["A. study", "B. according to", "C. parent's", "D. advice"], answer: 0, exp: "Sửa A: study → to study (plan + to V)." },
+          { id: "u3_gr17", num: 17, type: "mcq", prompt: "The teacher <u>doesn't let</u> (A) her students <u>not use</u> (B) their <u>mobile phones</u> (C) <u>in class</u> (D).", options: ["A. doesn't let", "B. not use", "C. mobile phones", "D. in class"], answer: 1, exp: "Sửa B: not use → use (phía trước đã có phủ định 'doesn't let' nên không lặp 'not')." },
+          { id: "u3_gr18", num: 18, type: "mcq", prompt: "We hope <u>having</u> (A) a chance <u>to study</u> (B) together at the <u>same</u> (C) university <u>in the future</u> (D).", options: ["A. having", "B. to study", "C. same", "D. in the future"], answer: 0, exp: "Sửa A: having → to have (hope + to V)." },
+          { id: "u3_gr19", num: 19, type: "mcq", prompt: "This story <u>with</u> (A) <u>tragic</u> (B) ending <u>made me</u> (C) <u>crying</u> (D).", options: ["A. with", "B. tragic", "C. made me", "D. crying"], answer: 3, exp: "Sửa D: crying → cry (make sb + V(bare))." },
+          { id: "u3_gr20", num: 20, type: "mcq", prompt: "After a two-hour <u>discussion</u> (A), we <u>decided</u> (B) <u>to expanding</u> (C) the car market <u>in America</u> (D).", options: ["A. discussion", "B. decided", "C. to expanding", "D. in America"], answer: 2, exp: "Sửa C: to expanding → to expand (decide + to V(bare))." },
+          { id: "u3_gr21", num: 21, type: "mcq", prompt: "You’d <u>better</u> (A) <u>spend</u> (B) too much money <u>on</u> (C) shopping or you won't have any <u>left</u> (D).", options: ["A. better", "B. spend", "C. on", "D. left"], answer: 1, exp: "Sửa B: spend → not spend (bạn KHÔNG nên tiêu quá nhiều tiền)." },
+          { id: "u3_gr22", num: 22, type: "mcq", prompt: "I used to <u>learn</u> (A) <u>fixing</u> (B) electrical devices <u>around my house</u> (C) when I was at <u>high school</u> (D).", options: ["A. learn", "B. fixing", "C. around my house", "D. high school"], answer: 1, exp: "Sửa B: fixing → to fix (learn + to V)." },
+          { id: "u3_gr23", num: 23, type: "mcq", prompt: "Hoa flew <u>to</u> (A) Paris <u>to visit</u> (B) her grandma, <u>so</u> (C) to see the Eiffel <u>Tower</u> (D).", options: ["A. to", "B. to visit", "C. so", "D. Tower"], answer: 2, exp: "Sửa C: so → and (hai mục đích song song nối bằng 'and')." },
+          { id: "u3_gr24", num: 24, type: "mcq", prompt: "Lan studied <u>hard</u> (A) for the <u>final test</u> (B), <u>but</u> (C) she passed with <u>flying colours</u> (D).", options: ["A. hard", "B. final test", "C. but", "D. flying colours"], answer: 2, exp: "Sửa C: but → so (học chăm VÌ VẬY thi đỗ điểm cao)." },
+          { id: "u3_gr25", num: 25, type: "mcq", prompt: "She's <u>counting</u> (A) her calories, <u>so</u> (B) she really wants <u>to eat</u> (C) dessert <u>after meals</u> (D).", options: ["A. counting", "B. so", "C. to eat", "D. after meals"], answer: 1, exp: "Sửa B: so → but (đang ăn kiêng NHƯNG vẫn rất muốn ăn tráng miệng)." },
+          { id: "u3_gr26", num: 26, type: "mcq", prompt: "Dogs <u>are</u> (A) loyal pets, <u>for</u> (B) they will never make you <u>feeling</u> (C) <u>betrayed</u> (D).", options: ["A. are", "B. for", "C. feeling", "D. betrayed"], answer: 2, exp: "Sửa C: feeling → feel (make sb + V(bare))." },
+          { id: "u3_gr27", num: 27, type: "mcq", prompt: "We went <u>to</u> (A) the Korean restaurant, <u>so</u> (B) we found out it <u>was closed</u> (C) <u>early</u> (D).", options: ["A. to", "B. so", "C. was closed", "D. early"], answer: 1, exp: "Sửa B: so → but (đến nhà hàng NHƯNG thấy nó đóng cửa sớm)." },
+          { id: "u3_gr28", num: 28, type: "mcq", prompt: "Don't <u>forget</u> (A) your passport, <u>and</u> (B) you’ll have trouble <u>checking</u> (C) <u>in</u> (D).", options: ["A. forget", "B. and", "C. checking", "D. in"], answer: 1, exp: "Sửa B: and → or (đừng quên hộ chiếu, NẾU KHÔNG bạn sẽ gặp rắc rối)." },
+          { id: "u3_gr29", num: 29, type: "mcq", prompt: "We also <u>have to</u> (A) do our <u>assignment</u> (B), <u>and</u> (C) we'll be <u>punished</u> (D).", options: ["A. have to", "B. assignment", "C. and", "D. punished"], answer: 2, exp: "Sửa C: and → or (phải làm bài tập, NẾU KHÔNG sẽ bị phạt)." },
+          { id: "u3_gr30", num: 30, type: "mcq", prompt: "John <u>picked</u> (A) me <u>up</u> (B) at my house, <u>but</u> (C) we went out <u>for a walk</u> (D).", options: ["A. picked", "B. up", "C. but", "D. for a walk"], answer: 2, exp: "Sửa C: but → and (đón tôi tại nhà VÀ chúng tôi đi dạo)." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "speaking",
+    group: "IV. Practice Exercises",
+    title: "D. Speaking (Music Idol Dialogues)",
+    shortTitle: "D. Speaking",
+    icon: "💬",
+    desc: "5 conversational exchanges between Ann and Mai about their music idol.",
+    subsections: [
+      {
+        title: "Mark the letter A, B, C or D to indicate the sentence that best completes each exchange.",
+        questions: [
+          { id: "u3_sp1", num: 1, type: "mcq", prompt: "Ann: Who is that?<br>Mai: ______.", options: ["I love that pop singer.", "He’s a famous singer.", "He has got a lot of fans.", "His music is great."], answer: 1, exp: "Hỏi 'Người đó là ai?' -> B. 'He's a famous singer.'" },
+          { id: "u3_sp2", num: 2, type: "mcq", prompt: "Ann: Do you know that singer?<br>Mai: ______.", options: ["Yes, he is.", "Yes. I love music.", "Yes. I'm a big fan of his.", "No. He isn’t here."], answer: 2, exp: "C. 'Yes. I'm a big fan of his.' (Có chứ, mình là fan bự của anh ấy)." },
+          { id: "u3_sp3", num: 3, type: "mcq", prompt: "Ann: Why do you love that singer?<br>Mai: ______.", options: ["His music is great.", "His clothes are chosen carefully.", "He’s got a brother.", "He’s playing the piano."], answer: 0, exp: "Hỏi lý do yêu thích ca sĩ -> A. 'His music is great.'" },
+          { id: "u3_sp4", num: 4, type: "mcq", prompt: "Ann: Can he play a musical instrument?<br>Mai: ______.", options: ["He didn’t learn to play the drums.", "He can dance.", "He’s good at singing.", "I’m not sure but he's learning to play the guitar."], answer: 3, exp: "D. 'I’m not sure but he's learning to play the guitar.' trả lời đúng câu hỏi về nhạc cụ." },
+          { id: "u3_sp5", num: 5, type: "mcq", prompt: "Ann: What do you know about his career?<br>Mai: ______.", options: ["His mother performed at the local theater.", "He became an online star at the age of 12.", "He is watching videos.", "He bought a new car last week."], answer: 1, exp: "B. 'He became an online star at the age of 12.' nói về sự nghiệp của ca sĩ." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "reading",
+    group: "IV. Practice Exercises",
+    title: "E. Reading Comprehension (13 Questions)",
+    shortTitle: "E. Reading",
+    icon: "📰",
+    desc: "Passage 1: Benefits of listening to music (1–8) & Passage 2: The sound of music (9–13).",
+    subsections: [
+      {
+        title: "Passage 1: Read the passage and choose the best word for each numbered blank (1–8).",
+        passageTitle: "Benefits of Listening to Music",
+        passageHtml: `Listening to music can provide many benefits to our mental and physical health. For one, music has been found to <b>(1) ______</b> stress and anxiety levels. It can also improve our mood by triggering the release of dopamine, a chemical in the brain <b>(2) ______</b> makes us feel happy and uplifted. In addition, listening to music while working or exercising can increase productivity and motivation. It can also help us stay focused on the task at <b>(3) ______</b> and improve our overall performance. <b>(4) ______</b> benefit is the ability of music to strengthen our memory and cognitive function. This is particularly true for classical music, which has been found to enhance brain <b>(5) ______</b> and improve learning and retention. Music also has the ability to <b>(6) ______</b> emotions and memories, helping us to connect with our feelings and experiences. This can be particularly helpful in therapy and self-reflection.<br><br>Overall, music is a powerful tool that can improve our mental, physical, and emotional wellbeing. By incorporating music <b>(7) ______</b> our daily routine, we can <b>(8) ______</b> these many benefits and enjoy a richer, more fulfilling life.`,
+        questions: [
+          { id: "u3_rd1", num: 1, type: "mcq", prompt: "Blank (1): music has been found to (1) ______ stress and anxiety levels.", options: ["terminate", "reduce", "diminish", "stop"], answer: 1, exp: "'reduce stress' = giảm bớt căng thẳng." },
+          { id: "u3_rd2", num: 2, type: "mcq", prompt: "Blank (2): a chemical in the brain (2) ______ makes us feel happy...", options: ["that", "who", "when", "where"], answer: 0, exp: "Đại từ quan hệ 'that' thay thế cho danh từ chỉ vật 'a chemical'." },
+          { id: "u3_rd3", num: 3, type: "mcq", prompt: "Blank (3): stay focused on the task at (3) ______...", options: ["large", "hand", "least", "stake"], answer: 1, exp: "Thành ngữ 'at hand' = đang có trước mắt, đang làm." },
+          { id: "u3_rd4", num: 4, type: "mcq", prompt: "Blank (4): (4) ______ benefit is the ability of music...", options: ["Others", "Other", "Another", "The other"], answer: 2, exp: "'Another + N(số ít)' = một lợi ích khác." },
+          { id: "u3_rd5", num: 5, type: "mcq", prompt: "Blank (5): enhance brain (5) ______ and improve learning...", options: ["function", "mission", "role", "task"], answer: 0, exp: "'brain function' = chức năng não bộ." },
+          { id: "u3_rd6", num: 6, type: "mcq", prompt: "Blank (6): ability to (6) ______ emotions and memories...", options: ["incite", "evoke", "instill", "reminisce"], answer: 1, exp: "'evoke emotions and memories' = gợi lên cảm xúc và ký ức." },
+          { id: "u3_rd7", num: 7, type: "mcq", prompt: "Blank (7): incorporating music (7) ______ our daily routine...", options: ["to", "with", "into", "for"], answer: 2, exp: "'incorporate sth into sth' = lồng ghép, đưa cái gì vào cái gì." },
+          { id: "u3_rd8", num: 8, type: "mcq", prompt: "Blank (8): we can (8) ______ these many benefits...", options: ["earn", "maximize", "take", "reap"], answer: 3, exp: "'reap benefits' = gặt hái, thu nhận được nhiều lợi ích." }
+        ]
+      },
+      {
+        title: "Passage 2: Read the passage and choose the correct answer to each question (9–13).",
+        passageTitle: "The Sound of Music Through History",
+        passageHtml: `The sound of music has changed as society has changed over the years, thus the change in the sound of music is really a reflection of our cultural evolution. In the beginning, humans made music that closely mimicked the sounds they heard around them in nature in terms of tones and repetitions.<br><br>In Indigenous cultures, music played a role in ceremonies and traditions. Traditional instruments were played, and lyrics were often strongly linked to nature. The sounds of music reflected the close association that indigenous cultures had with the land and its wildlife. Over time, modern society has lost this connection. This is reflected in the changing sound of the music and in the changing lyrics of songs that are sung. With time, more musical instruments were developed and played together, which resulted in more sophisticated and complex sounds being produced. The beats, rhythms, tempo and lyrics of songs all changed along with the change in cultures.<br><br>Although some indigenous cultures such as many of the African tribes, Native American tribes, South American ethnic people, and Australian aborigines still retain the playing of their indigenous music, there have been influences from the western world incorporated into some of the music. Features of the sound of music have changed over the decades. The sound has definitely gotten louder. The pace and rhythm in many cases have become faster, possibly reflecting the fast pace of the modern world that we live in today. However, the feature of music bounciness (how spiky and energetic the music feels) has become less today when compared with the music of the 1980s. Techno and reggae music are typical examples of what is known as bouncy music.<br><br>The sound of music has become more complex over history mainly due to the increased migration of people and their exposure to new elements. Today much music has sounds with elements from more than one region. The increasing tendency for music artists to collaborate today is another reason we see more complexity and diversity in how music sounds.`,
+        questions: [
+          { id: "u3_rd9", num: 9, type: "mcq", prompt: "Which of the following could serve as the best title for the passage?", options: ["Why have People Changed the Sound of Music?", "Music: Now and Then", "The Role of Music in Indigenous Cultures", "Nature and Music"], answer: 1, exp: "Bài đọc so sánh âm nhạc từ thời sơ khai đến hiện đại -> B. 'Music: Now and Then'." },
+          { id: "u3_rd10", num: 10, type: "mcq", prompt: "The word “which” in paragraph 2 refers to ______.", options: ["musical instruments", "developing and playing many musical instruments together", "the changing sound of the music", "the changing lyrics of songs"], answer: 1, exp: "'which' thay cho mệnh đề trước: việc phát triển và chơi cùng lúc nhiều nhạc cụ." },
+          { id: "u3_rd11", num: 11, type: "mcq", prompt: "The word “retain” in paragraph 3 could be best replaced by ______.", options: ["preserve", "reduce", "exchange", "combine"], answer: 0, exp: "'retain' = giữ gìn, duy trì = 'preserve'." },
+          { id: "u3_rd12", num: 12, type: "mcq", prompt: "According to the passage, the following features of music have increased over years, EXCEPT ______.", options: ["the sound volume", "the pace and rhythm", "the connection to nature", "the sound's complexity and diversity"], answer: 2, exp: "C sai vì đoạn 2 khẳng định: 'modern society has lost this connection' (sự kết nối với thiên nhiên đã bị mai một dần)." },
+          { id: "u3_rd13", num: 13, type: "mcq", prompt: "Which of the following is TRUE?", options: ["Western music has more influence on indigenous music than others.", "The fast pace of life has caused the loss of connection to nature.", "Almost every feature of music sounds changed when the cultures altered.", "Modern music sounds contain different regional elements due to the collaboration of music artists."], answer: 2, exp: "C đúng (đoạn 2: 'The beats, rhythms, tempo and lyrics of songs all changed along with the change in cultures')." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "test15",
+    group: "Unit 3 Assessments",
+    title: "Unit 3 - 15-Minute Test (15 Questions)",
+    shortTitle: "15-Min Test",
+    icon: "⏱️",
+    desc: "Multiple Choice (1–10) and Compound Sentences combining using and/or/but/so (11–15).",
+    subsections: [
+      {
+        title: "I. Mark the letter A, B, C, or D to indicate the correct answer (1–10).",
+        questions: [
+          { id: "u3_t15_1", num: 1, type: "mcq", prompt: "She's a big ______ of Black Pink whose girls come from Korea.", options: ["fan", "viewer", "spectator", "audience"], answer: 0, exp: "'a big fan of...' = người hâm mộ cuồng nhiệt." },
+          { id: "u3_t15_2", num: 2, type: "mcq", prompt: "When he was in high school, he ______ at the school on special days.", options: ["received", "performed", "started", "reached"], answer: 1, exp: "'performed' = đã biểu diễn." },
+          { id: "u3_t15_3", num: 3, type: "mcq", prompt: "From the semi-final ______, people can vote for their preferred singers online.", options: ["upwards", "backwards", "downwards", "onwards"], answer: 3, exp: "'from... onwards' = từ (vòng bán kết) trở đi." },
+          { id: "u3_t15_4", num: 4, type: "mcq", prompt: "Vietnam Idol included three stages: short ______ to choose participants, semi-finals and finals.", options: ["performing", "performers", "performances", "performs"], answer: 2, exp: "'short performances' = các tiết mục biểu diễn ngắn." },
+          { id: "u3_t15_5", num: 5, type: "mcq", prompt: "The show is organised ______ the best singers and composers.", options: ["in search of", "in spite of", "due to", "because of"], answer: 0, exp: "'in search of' = nhằm tìm kiếm." },
+          { id: "u3_t15_6", num: 6, type: "mcq", prompt: "The judges ______ an important role in any competition because they are decision-makers.", options: ["take", "make", "play", "put"], answer: 2, exp: "'play an important role' = đóng vai trò quan trọng." },
+          { id: "u3_t15_7", num: 7, type: "mcq", prompt: "In each show, ______ will dress up and perform live on TV.", options: ["participate", "participants", "participation", "participating"], answer: 1, exp: "'participants' = các thí sinh/người tham gia." },
+          { id: "u3_t15_8", num: 8, type: "mcq", prompt: "The interesting thing about the show is that the audience can vote ______ their preferred performance.", options: ["in", "at", "on", "for"], answer: 3, exp: "'vote for' = bình chọn cho." },
+          { id: "u3_t15_9", num: 9, type: "mcq", prompt: "They expected ______ their idol at the airport.", options: ["to see", "see", "seeing", "to seeing"], answer: 0, exp: "'expect + to V' -> 'to see'." },
+          { id: "u3_t15_10", num: 10, type: "mcq", prompt: "No parents will not let their teenage kids ______ such TV shows.", options: ["watching", "watched", "watch", "to watch"], answer: 2, exp: "'let sb + V(bare)' -> 'watch'." }
+        ]
+      },
+      {
+        title: "II. Make compound sentences using “and, or, but, so” (11–15).",
+        questions: [
+          { id: "u3_t15_11", num: 11, type: "input", prompt: "At that time there were many movies and TV series. People have to find them on the Internet.", acceptable: ["at that time there were many movies and tv series, but people have to find them on the internet", "at that time there were many movies and tv series, but people have to find them on the internet."], hint: "Dùng liên từ đối lập ', but' (có nhiều phim nhưng mọi người phải tìm trên mạng).", exp: "Đáp án: At that time there were many movies and TV series, but people have to find them on the Internet." },
+          { id: "u3_t15_12", num: 12, type: "input", prompt: "The style of clothes in Chau van singing has changed over time. The rules about the colours stayed the same.", acceptable: ["the style of clothes in chau van singing has changed over time, but the rules about the colours stayed the same", "the style of clothes in chau van singing has changed over time, but the rules about the colours stayed the same."], hint: "Dùng ', but' (kiểu dáng thay đổi NHƯNG quy tắc màu sắc giữ nguyên).", exp: "Đáp án: The style of clothes in Chau van singing has changed over time, but the rules about the colours stayed the same." },
+          { id: "u3_t15_13", num: 13, type: "input", prompt: "Their favourite music is American pop music. They always listen to it.", acceptable: ["their favourite music is american pop music, so they always listen to it", "their favourite music is american pop music, so they always listen to it."], hint: "Dùng ', so' (nhạc yêu thích VÌ VẬY họ luôn nghe).", exp: "Đáp án: Their favourite music is American pop music, so they always listen to it." },
+          { id: "u3_t15_14", num: 14, type: "input", prompt: "She writes her own songs. They always become hits right after they are introduced.", acceptable: ["she writes her own songs, and they always become hits right after they are introduced", "she writes her own songs, and they always become hits right after they are introduced."], hint: "Dùng ', and' (cô ấy tự sáng tác VÀ chúng luôn thành hit).", exp: "Đáp án: She writes her own songs, and they always become hits right after they are introduced." },
+          { id: "u3_t15_15", num: 15, type: "input", prompt: "We can go to a live concert at the stadium. We can watch it live on TV at home.", acceptable: ["we can go to a live concert at the stadium, or we can watch it live on tv at home", "we can go to a live concert at the stadium, or we can watch it live on tv at home."], hint: "Dùng ', or' (hai sự lựa chọn: đi xem trực tiếp HOẶC xem qua TV).", exp: "Đáp án: We can go to a live concert at the stadium, or we can watch it live on TV at home." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "test45",
+    group: "Unit 3 Assessments",
+    title: "Unit 3 - 45-Minute Test (40 Questions)",
+    shortTitle: "45-Min Test",
+    icon: "🏆",
+    desc: "Comprehensive Unit 3 exam: Phonetics, Synonyms/Antonyms, Vocab/Grammar, Error Correction, Reading (26–30 & Blues Music 31–35), Speaking (36–37) & Sentence Transformation (38–40).",
+    subsections: [
+      {
+        title: "Part 1: Phonetics & Stress (1–5)",
+        questions: [
+          { id: "u3_t45_1", num: 1, type: "mcq", prompt: "Pronunciation: Choose the word with a different underlined sound.", options: ["<u>i</u>dol", "s<u>i</u>nger", "op<u>i</u>nion", "w<u>i</u>nner"], answer: 0, exp: "A. idol /ˈaɪdl/ phát âm là /aɪ/, còn B. singer, C. opinion, D. winner phát âm là /ɪ/." },
+          { id: "u3_t45_2", num: 2, type: "mcq", prompt: "Pronunciation: Choose the word with a different underlined sound.", options: ["<u>s</u>ee", "<u>s</u>tage", "<u>s</u>eason", "<u>s</u>eries"], answer: 2, exp: "C. season /ˈsiːzn/ có chữ 's' thứ hai phát âm là /z/ (hoặc xét âm đầu, A/B/D đều có /s/)." },
+          { id: "u3_t45_3", num: 3, type: "mcq", prompt: "Primary Stress: Choose the word with a different stress position.", options: ["famous", "include", "comment", "online"], answer: 1, exp: "B. include /ɪnˈkluːd/ nhấn âm 2, còn A. famous, C. comment nhấn âm 1." },
+          { id: "u3_t45_4", num: 4, type: "mcq", prompt: "Primary Stress: Choose the word with a different stress position.", options: ["reality", "identify", "participants", "competition"], answer: 3, exp: "D. competition /ˌkɒmpəˈtɪʃn/ nhấn âm 3, còn A, B, C nhấn âm 2." },
+          { id: "u3_t45_5", num: 5, type: "mcq", prompt: "Primary Stress: Choose the word with a different stress position.", options: ["programme", "argument", "exciting", "different"], answer: 2, exp: "C. exciting /ɪkˈsaɪtɪŋ/ nhấn âm 2, còn A. programme, B. argument, D. different nhấn âm 1." }
+        ]
+      },
+      {
+        title: "Part 2: Closest & Opposite in Meaning (6–9)",
+        questions: [
+          { id: "u3_t45_6", num: 6, type: "mcq", prompt: "CLOSEST: Sometimes the <u>argument</u> for fun from the judges created an exciting atmosphere for the game show.", options: ["debate", "reason", "excuse", "issue"], answer: 0, exp: "'argument' = cuộc tranh luận = 'debate'." },
+          { id: "u3_t45_7", num: 7, type: "mcq", prompt: "CLOSEST: The <u>preferred</u> singers can be voted by the TV audiences online or through text messaging.", options: ["popular", "famous", "interesting", "favourite"], answer: 3, exp: "'preferred' = được yêu thích hơn = 'favourite'." },
+          { id: "u3_t45_8", num: 8, type: "mcq", prompt: "OPPOSITE: He is <u>good at</u> playing the guitar and singing. He could play this musical instrument when he was 10.", options: ["excited about", "worried about", "bad at", "keen on"], answer: 2, exp: "'good at' (giỏi về) >< 'bad at' (kém về)." },
+          { id: "u3_t45_9", num: 9, type: "mcq", prompt: "OPPOSITE: Some forms of traditional performance art have changed over time, but the rules about the ways to sing and dance <u>stay the same</u>.", options: ["become different", "become challenging", "become harder", "are similar"], answer: 0, exp: "'stay the same' (giữ nguyên) >< 'become different' (trở nên khác đi)." }
+        ]
+      },
+      {
+        title: "Part 3: Vocabulary & Grammar MCQ (10–22)",
+        questions: [
+          { id: "u3_t45_10", num: 10, type: "mcq", prompt: "Audiences love to hear the comments of the judges whose interesting arguments make the show ______.", options: ["excited", "excitement", "exciting", "excite"], answer: 2, exp: "Tính từ chỉ tính chất của sự vật ('the show') -> 'exciting'." },
+          { id: "u3_t45_11", num: 11, type: "mcq", prompt: "American Idol was shown for the first time ______ television in January 2002.", options: ["in", "on", "at", "among"], answer: 1, exp: "'on television' = trên truyền hình." },
+          { id: "u3_t45_12", num: 12, type: "mcq", prompt: "Once a week, the participants will ______ and perform as famous artists in a live show.", options: ["turn up", "go up", "take up", "dress up"], answer: 3, exp: "'dress up' = ăn mặc đẹp, hóa trang biểu diễn." },
+          { id: "u3_t45_13", num: 13, type: "mcq", prompt: "The ______ for the winner of the show is 500 million in cash.", options: ["prize", "cost", "price", "score"], answer: 0, exp: "'prize' = giải thưởng." },
+          { id: "u3_t45_14", num: 14, type: "mcq", prompt: "You can ______ the participant you love most, which helps him get the most wanted award.", options: ["take place", "depend on", "come up with", "vote for"], answer: 3, exp: "'vote for' = bình chọn cho." },
+          { id: "u3_t45_15", num: 15, type: "mcq", prompt: "He decided to be a ______ at the age of 15 after he participated in a music competition.", options: ["music", "musical", "musician", "musicality"], answer: 2, exp: "'a musician' = một nhạc sĩ/nhạc công." },
+          { id: "u3_t45_16", num: 16, type: "mcq", prompt: "At the musical event we could watch a lot of exciting ______ with many famous bands and singers from all over the world.", options: ["performances", "perform", "performers", "performing"], answer: 0, exp: "'exciting performances' = những màn biểu diễn sôi động." },
+          { id: "u3_t45_17", num: 17, type: "mcq", prompt: "The festival took place in a big country park, so there was plenty of ______ for us to enjoy the music and relax.", options: ["vacancies", "space", "positions", "points"], answer: 1, exp: "'plenty of space' = nhiều không gian." },
+          { id: "u3_t45_18", num: 18, type: "mcq", prompt: "Hat Hau, the singing and dancing of a psychic, is a ______ type of Chau Van singing.", options: ["singular", "distinguished", "plentiful", "typical"], answer: 3, exp: "'typical' = tiêu biểu, đặc trưng." },
+          { id: "u3_t45_19", num: 19, type: "mcq", prompt: "As a form of traditional performance art, Hat Xoan singing was recognized as part of Vietnamese national ______.", options: ["culture", "costume", "custom", "heritage"], answer: 3, exp: "'national heritage' = di sản quốc gia." },
+          { id: "u3_t45_20", num: 20, type: "mcq", prompt: "Many students don't hesitate ______ how to play a musical instrument because they love music.", options: ["learn", "learning", "to learn", "learned"], answer: 2, exp: "'hesitate + to V' -> 'to learn'." },
+          { id: "u3_t45_21", num: 21, type: "mcq", prompt: "Their daughter has got a ______ ability to sing and dance gracefully, so she is very confident.", options: ["nature", "natural", "naturally", "naturist"], answer: 1, exp: "'natural ability' = năng khiếu thiên bẩm." },
+          { id: "u3_t45_22", num: 22, type: "mcq", prompt: "He is ______ for his musical talent and humor which makes the audience laugh a lot when he interacts with them.", options: ["popular", "helpful", "good", "famous"], answer: 3, exp: "'be famous for' = nổi tiếng vì điều gì." }
+        ]
+      },
+      {
+        title: "Part 4: Error Correction (23–25)",
+        questions: [
+          { id: "u3_t45_23", num: 23, type: "mcq", prompt: "I <u>hurried</u> (A) as fast as I could <u>so</u> (B) I <u>arrived</u> (C) home late as <u>usual</u> (D).", options: ["A. hurried", "B. so", "C. arrived", "D. usual"], answer: 1, exp: "Sửa B: so → but (vội hết mức NHƯNG vẫn về muộn)." },
+          { id: "u3_t45_24", num: 24, type: "mcq", prompt: "<u>Due to</u> (A) the main singer’s health condition, the organizers <u>decided</u> (B) <u>delaying</u> (C) their live <u>concert</u> (D).", options: ["A. Due to", "B. decided", "C. delaying", "D. concert"], answer: 2, exp: "Sửa C: delaying → to delay (decide + to V)." },
+          { id: "u3_t45_25", num: 25, type: "mcq", prompt: "Five best <u>participations</u> (A) are then <u>chosen</u> (B) to go to the next stages where they perform <u>live</u> (C) <u>on TV</u> (D).", options: ["A. participations", "B. chosen", "C. live", "D. on TV"], answer: 0, exp: "Sửa A: participations → participants (5 thí sinh xuất sắc nhất)." }
+        ]
+      },
+      {
+        title: "Part 5: Reading Cloze — Music and Language (26–30)",
+        passageTitle: "Music: A Universal Human Ability",
+        passageHtml: `Music is one of the human species' relatively few <b>(26) ______</b> abilities. Without formal training, any individual, from Stone Age tribesmen to suburban teenagers, has the ability to recognize music and, in some fashion, to make it. Why this should be so is a mystery. After all, music isn't necessary for getting through the day, and if it aids in reproduction, it does so only in highly indirect ways. Language, <b>(27) ______</b> , is also everywhere - but for reasons that are more obvious. With language, you and the members of your tribe can organize a migration across Africa, build reed boats and cross the seas, and communicate at night even when you can’t see each other. Modern culture, in all its technological extravagance, springs directly <b>(28) ______</b> the human talent for manipulating symbols and syntax.<br><br>Scientists have always been <b>(29) ______</b> by the connection between music and language. Yet over the years, words and melody have acquired a vastly different status in the lab and the seminar room. While language <b>(30) ______</b> essential to unlocking the mechanisms of human intelligence, music is generally treated as an evolutionary frippery - mere \"auditory cheesecake\", as the Harvard cognitive scientist Steven Pinker puts it.`,
+        questions: [
+          { id: "u3_t45_26", num: 26, type: "mcq", prompt: "Blank (26): human species' relatively few (26) ______ abilities.", options: ["parochial", "omnipresent", "sophisticated", "divergent"], answer: 1, exp: "'omnipresent' = có mặt ở khắp mọi nơi." },
+          { id: "u3_t45_27", num: 27, type: "mcq", prompt: "Blank (27): Language, (27) ______ , is also everywhere...", options: ["in addition", "nevertheless", "on the contrary", "moreover"], answer: 1, exp: "'nevertheless' = tuy nhiên." },
+          { id: "u3_t45_28", num: 28, type: "mcq", prompt: "Blank (28): springs directly (28) ______ the human talent...", options: ["from", "up", "on", "for"], answer: 0, exp: "'spring from' = bắt nguồn từ." },
+          { id: "u3_t45_29", num: 29, type: "mcq", prompt: "Blank (29): Scientists have always been (29) ______ by the connection...", options: ["repulsed", "counteracted", "defeated", "fascinated"], answer: 3, exp: "'be fascinated by' = bị mê hoặc/hấp dẫn bởi." },
+          { id: "u3_t45_30", num: 30, type: "mcq", prompt: "Blank (30): While language (30) ______ essential...", options: ["has long been considered", "has been long considered", "have long been considered", "have been long considered"], answer: 0, exp: "Chủ ngữ số ít 'language' + vị trí trạng từ 'long' đúng: 'has long been considered'." }
+        ]
+      },
+      {
+        title: "Part 6: Reading Comprehension — BLUES MUSIC (31–35)",
+        passageTitle: "BLUES MUSIC",
+        passageHtml: `The origin of blues is too unclear to pinpoint to one artist or one year; for the sake of historic importance, it’s believed that blues music was created in the late 19th century, by the black slaves that were forced to work in the cotton fields. Blues has firm roots in African traditional music.<br><br>The purpose of making the blues is always the same: the expression of intense emotions. It is the one reason why this genre had such a profound effect on America, and eventually the world. Blues is usually categorized by the location of a style, because everywhere the blues went, it caught a different feel.<br><br>Mississippi delta blues came from the Mississippi delta region. It's the oldest known form of blues as a genre, from which other forms later evolved. Chicago blues came next, when the delta musicians started traveling to the big city to look for a better life. The biggest difference between the two styles is the use of electric guitars and a slightly faster pace in the latter. Texas blues came out after America saw how big Chicago blues was getting. The style was made famous by artists like Lightnin' Hopkins and Freddie King.<br><br>Blues rock was one of the last big blues styles to hit it big. It's largely inspired by the Chicago blues and started in the 1960s by bands like Creedence Clearwater Revival and ZZ Top.`,
+        questions: [
+          { id: "u3_t45_31", num: 31, type: "mcq", prompt: "By whom and when was blues music created?", options: ["in the early 19th century by the black slaves", "in the early 19th century by the white slaves", "in the late 19th century by the black slaves", "in the late 19th century by the white slaves"], answer: 2, exp: "Đoạn 1: 'created in the late 19th century, by the black slaves'." },
+          { id: "u3_t45_32", num: 32, type: "mcq", prompt: "The aim of making the blues is to ______.", options: ["express the hidden thoughts", "express the intense emotions", "illustrate people’s ideas", "claim individuals’ opinions"], answer: 1, exp: "Đoạn 2: 'the expression of intense emotions'." },
+          { id: "u3_t45_33", num: 33, type: "mcq", prompt: "What event happened after the recognition of Chicago blues?", options: ["The musicians would like to live in the countryside.", "The musicians travelled to a foreign country.", "The musicians travelled to the rural areas.", "The musicians immigrated to the large city."], answer: 3, exp: "Đoạn 3: 'when the delta musicians started traveling to the big city to look for a better life'." },
+          { id: "u3_t45_34", num: 34, type: "mcq", prompt: "The use of electric guitars and a slightly faster pace are the differences between ______ and ______.", options: ["Texas blues - Mississippi delta blues", "Chicago blues - Texas blues", "Chicago blues - Mississippi delta blues", "Blues rocks - Texas blues"], answer: 2, exp: "Đoạn 3 so sánh Mississippi delta blues và Chicago blues." },
+          { id: "u3_t45_35", num: 35, type: "mcq", prompt: "The style of Texas blues was made famous by ______.", options: ["Freddie King", "Creedence Clearwater Revival", "ZZ Top", "Mississippi Delta"], answer: 0, exp: "Đoạn 3: 'made famous by artists like Lightnin' Hopkins and Freddie King'." }
+        ]
+      },
+      {
+        title: "Part 7: Speaking & Sentence Transformation (36–40)",
+        questions: [
+          { id: "u3_t45_36", num: 36, type: "mcq", prompt: "Ann: Shall we do something together this weekend?<br>Minh: ______", options: ["Yes. I must go there.", "No, thanks. I'm full.", "Yes, we shall.", "Sorry, I can’t. I have to prepare for my exam."], answer: 3, exp: "Từ chối lời mời lịch sự -> D. 'Sorry, I can’t. I have to prepare for my exam.'" },
+          { id: "u3_t45_37", num: 37, type: "mcq", prompt: "Ann: This band looks so cool. Let’s go to their Saturday show.<br>Minh: ______", options: ["Never mind.", "Don't mention it.", "Sounds great.", "It’s not too late."], answer: 2, exp: "Đồng ý lời rủ đi xem ca nhạc -> C. 'Sounds great.'" },
+          { id: "u3_t45_38", num: 38, type: "mcq", prompt: "Combine: <b>Should we watch TV tonight? Should we go to the cinema?</b>", options: ["Should we watch TV and go to the cinema tonight?", "Should we watch TV or go to the cinema tonight?", "Should we watch TV but go to the cinema tonight?", "Should we watch TV so we can go to the cinema tonight?"], answer: 1, exp: "Hai lựa chọn -> dùng 'or': 'Should we watch TV or go to the cinema tonight?'" },
+          { id: "u3_t45_39", num: 39, type: "mcq", prompt: "Closest meaning: <b>Let’s go to My Tam’s music show in Hanoi this month.</b>", options: ["Why don't you go to My Tam’s music show in Hanoi this month?", "You should go to My Tam’s music show in Hanoi this month.", "We have to go to My Tam’s music show in Hanoi this month.", "How about going to My Tam’s music show in Hanoi this month?"], answer: 3, exp: "'Let's + V' = 'How about + V-ing?'." },
+          { id: "u3_t45_40", num: 40, type: "mcq", prompt: "Closest meaning: <b>His parents will allow him to play music in his free time.</b>", options: ["His parents will let him play music in his free time.", "His parents will make him play music in his free time.", "His parents will expect him to play music in his free time.", "His parents will ask him to play music in his free time."], answer: 0, exp: "'allow sb to do sth' = 'let sb do sth'." }
+        ]
+      }
+    ]
+  }
+];
+
+/* ============================================================================
+   5. STATE MANAGEMENT & PROGRESS PERSISTENCE
+   ============================================================================ */
+let state = {
+  activeSectionId: "study",
+  wordClickMode: true,
+  xp: 0,
+  streak: 0,
+  answers: {},
+  filterMistakesOnly: false
+};
+
+try {
+  const saved = localStorage.getItem("g10_unit3_progress_v1");
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    state = { ...state, ...parsed, filterMistakesOnly: false };
+  }
+} catch (e) { /* ignore */ }
+
+function saveState() {
+  try {
+    localStorage.setItem("g10_unit3_progress_v1", JSON.stringify({
+      activeSectionId: state.activeSectionId,
+      wordClickMode: state.wordClickMode,
+      xp: state.xp,
+      streak: state.streak,
+      answers: state.answers
+    }));
+  } catch (e) { /* ignore */ }
+}
+
+/* ============================================================================
+   6. INTERACTIVE CLICK-ANY-WORD ENGINE
+   ============================================================================ */
+function makeWordsClickable(htmlString) {
+  if (!htmlString) return "";
+  const tokens = htmlString.split(/(<[^>]+>)/g);
+  return tokens.map(part => {
+    if (part.startsWith('<') && part.endsWith('>')) return part;
+    return part.replace(/\b([A-Za-z]+(?:['’-][A-Za-z]+)*)\b/g, (match) => {
+      const safeWord = match.replace(/"/g, '&quot;');
+      return `<span class="word-token" data-word="${safeWord}" onclick="handleWordClick(event, '${safeWord}')">${match}</span>`;
+    });
+  }).join('');
+}
+
+function handleWordClick(event, word) {
+  if (!state.wordClickMode) return;
+  event.stopPropagation();
+
+  document.querySelectorAll('.word-token.active-lookup').forEach(el => el.classList.remove('active-lookup'));
+  if (event.currentTarget) event.currentTarget.classList.add('active-lookup');
+
+  speakText(word);
+  const info = lookupWordInfo(word);
+  if (info) showWordPopover(info);
+}
+
+function showWordPopover(info) {
+  const popover = document.getElementById('wordPopover');
+  document.getElementById('popoverWord').textContent = info.word;
+  document.getElementById('popoverPos').textContent = info.pos;
+  document.getElementById('popoverIpa').textContent = info.ipa;
+  document.getElementById('popoverMeaning').textContent = info.vn;
+
+  const noteEl = document.getElementById('popoverLemmaNote');
+  if (info.lemmaNote) {
+    noteEl.textContent = info.lemmaNote;
+    noteEl.classList.remove('hidden');
+  } else {
+    noteEl.classList.add('hidden');
+  }
+  popover.classList.remove('hidden');
+}
+
+function closeWordPopover() {
+  document.getElementById('wordPopover').classList.add('hidden');
+  document.querySelectorAll('.word-token.active-lookup').forEach(el => el.classList.remove('active-lookup'));
+}
+
+function replayPopoverAudio() {
+  speakText(document.getElementById('popoverWord').textContent);
+}
+
+function toggleWordClickMode() {
+  state.wordClickMode = !state.wordClickMode;
+  saveState();
+  updateLookupToggleUI();
+  showToast(
+    state.wordClickMode ? "🔊" : "🖱️",
+    state.wordClickMode ? "Word Dictionary ON: Click any word to hear & translate!" : "Word Dictionary OFF"
+  );
+}
+
+function updateLookupToggleUI() {
+  const btn = document.getElementById('toggleLookupBtn');
+  const dot = document.getElementById('lookupDot');
+  const txt = document.getElementById('lookupStateText');
+  if (state.wordClickMode) {
+    btn.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100";
+    dot.className = "w-2 h-2 rounded-full bg-violet-500 animate-pulse";
+    txt.textContent = "ON";
+  } else {
+    btn.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200";
+    dot.className = "w-2 h-2 rounded-full bg-slate-400";
+    txt.textContent = "OFF";
+  }
+}
+
+/* ============================================================================
+   7. NAVIGATION & STATS
+   ============================================================================ */
+function getSectionStats(sec) {
+  if (sec.isStudy) return { total: 0, answered: 0, correct: 0 };
+  let total = 0, answered = 0, correct = 0;
+  sec.subsections.forEach(sub => {
+    sub.questions.forEach(q => {
+      total++;
+      if (state.answers[q.id]) {
+        answered++;
+        if (state.answers[q.id].isCorrect) correct++;
+      }
+    });
+  });
+  return { total, answered, correct };
+}
+
+function updateHeaderStats() {
+  let grandTotal = 0, grandAnswered = 0;
+  SECTIONS.forEach(sec => {
+    const s = getSectionStats(sec);
+    grandTotal += s.total;
+    grandAnswered += s.answered;
+  });
+
+  document.getElementById('xpDisplay').textContent = `${state.xp} XP`;
+  document.getElementById('streakDisplay').textContent = state.streak;
+  document.getElementById('totalProgressText').textContent = `${grandAnswered} / ${grandTotal}`;
+}
+
+function renderNavigation() {
+  const container = document.getElementById('navMenuContainer');
+  const quickPills = document.getElementById('quickNavPills');
+
+  const groups = {};
+  SECTIONS.forEach(sec => {
+    if (!groups[sec.group]) groups[sec.group] = [];
+    groups[sec.group].push(sec);
+  });
+
+  let sidebarHtml = "";
+  for (const [groupName, secs] of Object.entries(groups)) {
+    sidebarHtml += `
+      <div>
+        <div class="px-2.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">${groupName}</div>
+        <div class="space-y-1">
+          ${secs.map(sec => {
+            const isActive = sec.id === state.activeSectionId;
+            const stats = getSectionStats(sec);
+            const isComplete = !sec.isStudy && stats.total > 0 && stats.answered === stats.total;
+            return `
+              <button onclick="selectSection('${sec.id}')"
+                class="w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all ${
+                  isActive
+                    ? 'bg-violet-600 text-white shadow-sm font-semibold'
+                    : 'text-slate-700 hover:bg-slate-100 font-medium'
+                }">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-base shrink-0">${sec.icon}</span>
+                  <span class="text-xs sm:text-sm truncate">${sec.shortTitle}</span>
+                </div>
+                ${sec.isStudy
+                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md ${isActive ? 'bg-violet-500 text-white' : 'bg-slate-100 text-slate-500'}">Notes</span>`
+                  : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                      isComplete
+                        ? 'bg-indigo-950 text-amber-200'
+                        : isActive
+                          ? 'bg-violet-500 text-violet-50'
+                          : 'bg-slate-100 text-slate-600'
+                    }">${isComplete ? '✓' : `${stats.correct}/${stats.total}`}</span>`
+                }
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+  container.innerHTML = sidebarHtml;
+
+  quickPills.innerHTML = SECTIONS.map(sec => {
+    const isActive = sec.id === state.activeSectionId;
+    const stats = getSectionStats(sec);
+    return `
+      <button onclick="selectSection('${sec.id}')"
+        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1.5 ${
+          isActive
+            ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:border-violet-400 hover:text-violet-700'
+        }">
+        <span>${sec.icon}</span>
+        <span>${sec.shortTitle}</span>
+        ${!sec.isStudy ? `<span class="opacity-80">(${stats.answered}/${stats.total})</span>` : ''}
+      </button>
+    `;
+  }).join('');
+}
+
+function selectSection(sectionId) {
+  state.activeSectionId = sectionId;
+  state.filterMistakesOnly = false;
+  saveState();
+  closeMobileSidebar();
+  renderNavigation();
+  renderCurrentSection();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ============================================================================
+   8. RENDER STUDY HUB
+   ============================================================================ */
+function renderCurrentSection() {
+  const sec = SECTIONS.find(s => s.id === state.activeSectionId) || SECTIONS[0];
+  const container = document.getElementById('sectionContent');
+
+  if (sec.isStudy) {
+    renderStudyHub(container);
+  } else {
+    renderExerciseSection(container, sec);
+  }
+}
+
+function renderStudyHub(container) {
+  container.innerHTML = `
+    <!-- Hero Banner -->
+    <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 rounded-2xl p-5 sm:p-7 text-white shadow-md">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-2.5 py-1 rounded-lg bg-white/15 text-xs font-bold uppercase tracking-wider mb-2">Interactive Music Hub</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold">Unit 3: Music — Grade 10</h2>
+          <p class="text-violet-100 text-xs sm:text-sm mt-1">Click the speaker button or click <b>any English word</b> to hear British pronunciation, see IPA & Vietnamese translation.</p>
+        </div>
+        <button onclick="selectSection('phonetics')" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-400 text-slate-900 font-bold text-xs sm:text-sm hover:bg-amber-300 transition shadow-sm">
+          Start Exercises →
+        </button>
+      </div>
+    </div>
+
+    <!-- I. Vocabulary Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">I. Core Vocabulary (40 Entries & Word Families)</h3>
+        <input id="vocabSearchInput" type="text" oninput="filterStudyVocab(this.value)" placeholder="Filter vocabulary..."
+          class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 bg-white w-full sm:w-60" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+              <th class="py-3 px-4 w-12">#</th>
+              <th class="py-3 px-4">Vocabulary & Audio</th>
+              <th class="py-3 px-4">IPA Transcription</th>
+              <th class="py-3 px-4 w-20">POS</th>
+              <th class="py-3 px-4">Vietnamese Meaning</th>
+            </tr>
+          </thead>
+          <tbody id="studyVocabBody" class="divide-y divide-slate-100 text-sm">
+            ${renderVocabRows(STUDY_VOCAB)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- II. Structures -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">II. Key Phrases & Structures (30 Structures)</h3>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-px bg-slate-100">
+        ${STUDY_STRUCTURES.map(st => `
+          <div class="bg-white p-3.5 sm:p-4 flex items-start justify-between gap-3 hover:bg-violet-50/40 transition">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${st.stt}</span>
+              <div>
+                <div class="font-bold text-slate-900 text-sm">${makeWordsClickable(st.en)}</div>
+                <div class="text-xs sm:text-sm text-slate-600 mt-0.5">${st.vn}</div>
+              </div>
+            </div>
+            <button onclick="speakText('${st.en.replace(/'/g, "\\'").replace(/\(sb\)|sth/g, 'something')}')"
+              class="p-2 rounded-xl bg-slate-100 hover:bg-violet-600 hover:text-white text-slate-600 transition shrink-0" title="Listen">
+              🔊
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- III. Grammar Reference -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">III. Grammar: Compound Sentences, To-V & Bare-V</h3>
+      </div>
+      <div class="p-4 sm:p-6 space-y-6">
+        <!-- Compound Sentences -->
+        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 sm:p-5 space-y-2">
+          <h4 class="font-extrabold text-indigo-950 text-base">1. Compound Sentences (Câu ghép)</h4>
+          <p class="text-xs sm:text-sm text-slate-700">Gồm ít nhất 2 mệnh đề độc lập nối bằng liên từ kết hợp: <b>and</b> (và), <b>or</b> (hoặc là), <b>but</b> (nhưng), <b>so</b> (vì vậy), <b>yet</b> (tuy nhiên), <b>for</b> (bởi vì).</p>
+          <p class="text-xs sm:text-sm italic text-indigo-900">Example: It was a nice day, <b>so</b> we decided to go camping.</p>
+        </div>
+
+        <!-- Bare-V -->
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 sm:p-5 space-y-2">
+          <h4 class="font-extrabold text-amber-950 text-base">2. Bare Infinitives — V(bare) (5 Quy tắc chính)</h4>
+          <ul class="text-xs sm:text-sm text-slate-700 list-disc pl-5 space-y-1">
+            <li><b>Make sb do sth</b>: bắt/khiến ai làm gì</li>
+            <li><b>Let sb do sth</b>: cho phép ai làm gì</li>
+            <li><b>Hear / see / notice... sb do sth</b>: nghe/nhìn/thấy ai đó đã làm gì</li>
+            <li><b>Had better + V(bare)</b>: tốt hơn hết nên làm gì</li>
+            <li>Sau <b>động từ khuyết thiếu</b>: can, could, will, shall, would, may, might, ought to, must + V(bare)</li>
+          </ul>
+        </div>
+
+        <!-- To-V (71 entries compact grid) -->
+        <div class="rounded-2xl border border-violet-200 bg-violet-50/30 p-4 sm:p-5 space-y-3">
+          <h4 class="font-extrabold text-violet-950 text-base">3. To-Infinitives — To V (71 Cấu trúc thường gặp)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+            ${TO_V_LIST.map((item, i) => `
+              <div class="bg-white border border-violet-100 rounded-lg px-2.5 py-1.5 text-slate-700">
+                <span class="font-bold text-violet-600">${i + 1}.</span> ${item}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderVocabRows(list) {
+  return list.map(item => {
+    return item.words.map((wObj, idx) => `
+      <tr class="hover:bg-violet-50/30 transition">
+        ${idx === 0 ? `<td rowspan="${item.words.length}" class="py-3 px-4 font-bold text-slate-400 align-top border-r border-slate-100">${item.stt}</td>` : ''}
+        <td class="py-2.5 px-4 font-bold text-slate-900">
+          <div class="flex items-center gap-2">
+            <button onclick="speakText('${wObj.w.split('=')[0].trim().replace(/'/g, "\\'")}')"
+              class="w-7 h-7 rounded-lg bg-violet-50 hover:bg-violet-600 text-violet-700 hover:text-white flex items-center justify-center text-xs transition shrink-0" title="Pronounce">
+              🔊
+            </button>
+            <span>${makeWordsClickable(wObj.w)}</span>
+          </div>
+        </td>
+        <td class="py-2.5 px-4 font-mono text-xs text-rose-600">${wObj.ipa}</td>
+        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-xs font-semibold">${wObj.pos}</span></td>
+        <td class="py-2.5 px-4 text-slate-700 text-xs sm:text-sm">${wObj.vn}</td>
+      </tr>
+    `).join('');
+  }).join('');
+}
+
+function filterStudyVocab(query) {
+  const q = query.toLowerCase().trim();
+  const filtered = STUDY_VOCAB.filter(item =>
+    item.words.some(w => w.w.toLowerCase().includes(q) || w.vn.toLowerCase().includes(q))
+  );
+  document.getElementById('studyVocabBody').innerHTML = renderVocabRows(filtered);
+}
+
+/* ============================================================================
+   9. EXERCISE RENDERER & GRADING
+   ============================================================================ */
+function renderExerciseSection(container, sec) {
+  const stats = getSectionStats(sec);
+  const pct = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+
+  let html = `
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-violet-600 mb-1">${sec.group}</div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">${sec.icon} ${sec.title}</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">${sec.desc}</p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="text-right">
+            <div class="text-xs font-semibold text-slate-500">Section Score</div>
+            <div class="text-lg font-extrabold text-violet-600">${stats.correct} / ${stats.total} <span class="text-xs font-semibold text-slate-400">(${pct}%)</span></div>
+          </div>
+          <button onclick="toggleMistakesFilter()"
+            class="px-3 py-2 rounded-xl text-xs font-bold border transition ${
+              state.filterMistakesOnly
+                ? 'bg-rose-600 text-white border-rose-600'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }">
+            ${state.filterMistakesOnly ? 'Showing Mistakes' : 'Review Mistakes'}
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-purple-500 transition-all duration-300" style="width: ${stats.total ? (stats.answered / stats.total) * 100 : 0}%"></div>
+      </div>
+    </div>
+  `;
+
+  sec.subsections.forEach(sub => {
+    const visibleQuestions = state.filterMistakesOnly
+      ? sub.questions.filter(q => state.answers[q.id] && !state.answers[q.id].isCorrect)
+      : sub.questions;
+
+    html += `
+      <div class="space-y-4">
+        <div class="flex items-center justify-between pt-2">
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-800">${sub.title}</h3>
+        </div>
+
+        ${sub.passageHtml ? `
+          <div class="bg-violet-50/50 border border-violet-200/80 rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-violet-200/60">
+              <span class="font-extrabold text-violet-950 text-sm sm:text-base">📖 ${sub.passageTitle || 'Reading Passage'}</span>
+              <span class="text-[11px] font-semibold text-violet-800 bg-violet-100 px-2.5 py-0.5 rounded-full">Click any word in passage for Audio, IPA & VN</span>
+            </div>
+            <div class="text-sm sm:text-base text-slate-800 leading-relaxed space-y-3">
+              ${makeWordsClickable(sub.passageHtml)}
+            </div>
+          </div>
+        ` : ''}
+
+        ${visibleQuestions.length === 0 ? `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+            No mistakes to review in this part! 🎉
+          </div>
+        ` : visibleQuestions.map(q => renderQuestionCard(q)).join('')}
+      </div>
+    `;
+  });
+
+  const currentIdx = SECTIONS.findIndex(s => s.id === sec.id);
+  const nextSec = SECTIONS[(currentIdx + 1) % SECTIONS.length];
+  html += `
+    <div class="flex items-center justify-between pt-6 border-t border-slate-200">
+      <button onclick="resetSectionAnswers('${sec.id}')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200/70 transition">
+        ↺ Redo This Section
+      </button>
+      <button onclick="selectSection('${nextSec.id}')" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-violet-600 text-white hover:bg-violet-700 shadow-sm transition">
+        Next: ${nextSec.shortTitle} →
+      </button>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+function renderQuestionCard(q) {
+  const saved = state.answers[q.id];
+  const isAnswered = Boolean(saved);
+  const isCorrect = saved?.isCorrect;
+
+  let cardBorder = "border-slate-200";
+  if (isAnswered) {
+    cardBorder = isCorrect ? "border-emerald-300 bg-emerald-50/20" : "border-rose-300 bg-rose-50/20";
+  }
+
+  let bodyHtml = "";
+  if (q.type === "mcq") {
+    const letters = ["A", "B", "C", "D"];
+    bodyHtml = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+        ${q.options.map((opt, idx) => {
+          let btnClass = "border-slate-200 bg-white hover:border-violet-400 hover:bg-violet-50/40 text-slate-800";
+          let badgeClass = "bg-slate-100 text-slate-700";
+
+          if (isAnswered) {
+            if (idx === q.answer) {
+              btnClass = "border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold ring-1 ring-emerald-500";
+              badgeClass = "bg-emerald-600 text-white";
+            } else if (idx === saved.userAnswer && !isCorrect) {
+              btnClass = "border-rose-500 bg-rose-50 text-rose-950 line-through opacity-90";
+              badgeClass = "bg-rose-600 text-white";
+            } else {
+              btnClass = "border-slate-200 bg-slate-50/60 text-slate-500";
+            }
+          }
+
+          return `
+            <div onclick="submitMcq('${q.id}', ${idx}, ${q.answer})"
+              class="cursor-pointer rounded-xl border p-3 flex items-center gap-3 transition-all select-none ${btnClass}">
+              <span class="w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${badgeClass}">
+                ${letters[idx]}
+              </span>
+              <span class="text-sm leading-snug flex-1">${makeWordsClickable(opt)}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  } else if (q.type === "input") {
+    const val = saved?.userAnswer || "";
+    bodyHtml = `
+      <div class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <input id="inp_${q.id}" type="text" value="${val.replace(/"/g, '&quot;')}"
+          onkeydown="if(event.key==='Enter') submitInput('${q.id}')"
+          placeholder="Type your answer here..."
+          class="flex-1 px-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-violet-500 ${
+            isAnswered
+              ? (isCorrect ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-rose-500 bg-rose-50 text-rose-900')
+              : 'border-slate-300 bg-white'
+          }" />
+        <button onclick="submitInput('${q.id}')"
+          class="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold transition shrink-0">
+          Check Answer
+        </button>
+      </div>
+      ${q.hint && !isAnswered ? `<p class="text-xs text-slate-400 mt-1.5">💡 Hint: ${q.hint}</p>` : ''}
+    `;
+  }
+
+  return `
+    <div id="qcard_${q.id}" class="bg-white rounded-2xl border ${cardBorder} p-4 sm:p-5 shadow-sm transition-all">
+      <div class="flex items-start gap-3">
+        <span class="w-7 h-7 rounded-lg bg-violet-50 text-violet-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+          ${q.num}
+        </span>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">
+            ${makeWordsClickable(q.prompt)}
+          </div>
+          ${bodyHtml}
+          ${isAnswered ? `
+            <div class="mt-3 p-3 rounded-xl text-xs sm:text-sm ${isCorrect ? 'bg-emerald-100/70 text-emerald-950' : 'bg-rose-100/70 text-rose-950'}">
+              <div class="font-bold mb-0.5">${isCorrect ? '✅ Correct! (+10 XP)' : '❌ Not quite right'}</div>
+              <div>${q.exp}</div>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function findQuestionById(qId) {
+  for (const sec of SECTIONS) {
+    if (sec.isStudy) continue;
+    for (const sub of sec.subsections) {
+      const found = sub.questions.find(q => q.id === qId);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function recordResult(qId, userAnswer, isCorrect) {
+  const prev = state.answers[qId];
+  state.answers[qId] = { userAnswer, isCorrect };
+
+  if (isCorrect && (!prev || !prev.isCorrect)) {
+    state.xp += 10;
+    state.streak += 1;
+    if (state.streak > 0 && state.streak % 5 === 0) {
+      showToast("🔥", `${state.streak} Streak! Music Superstar!`);
+    }
+  } else if (!isCorrect) {
+    state.streak = 0;
+  }
+
+  saveState();
+  updateHeaderStats();
+  renderNavigation();
+  renderCurrentSection();
+}
+
+function submitMcq(qId, selectedIdx, correctIdx) {
+  recordResult(qId, selectedIdx, selectedIdx === correctIdx);
+}
+
+function normalizeAnswer(str) {
+  return str.trim().toLowerCase().replace(/\s+/g, ' ').replace(/’/g, "'").replace(/[.?!]+$/, '');
+}
+
+function submitInput(qId) {
+  const q = findQuestionById(qId);
+  const inputEl = document.getElementById(`inp_${qId}`);
+  if (!q || !inputEl) return;
+
+  const raw = inputEl.value;
+  if (!raw.trim()) {
+    showToast("✏️", "Please enter an answer first!");
+    return;
+  }
+  const norm = normalizeAnswer(raw);
+  const isCorrect = q.acceptable.some(acc => normalizeAnswer(acc) === norm);
+  recordResult(qId, raw.trim(), isCorrect);
+}
+
+function toggleMistakesFilter() {
+  state.filterMistakesOnly = !state.filterMistakesOnly;
+  renderCurrentSection();
+}
+
+function resetSectionAnswers(secId) {
+  const sec = SECTIONS.find(s => s.id === secId);
+  if (!sec || sec.isStudy) return;
+  sec.subsections.forEach(sub => {
+    sub.questions.forEach(q => { delete state.answers[q.id]; });
+  });
+  saveState();
+  updateHeaderStats();
+  renderNavigation();
+  renderCurrentSection();
+  showToast("↺", "Section cleared. Ready to practice again!");
+}
+
+/* ============================================================================
+   10. MOBILE SIDEBAR, MODALS & TOASTS
+   ============================================================================ */
+document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('-translate-x-full');
+  document.getElementById('sidebarBackdrop').classList.remove('hidden');
+});
+
+function closeMobileSidebar() {
+  document.getElementById('sidebar').classList.add('-translate-x-full');
+  document.getElementById('sidebarBackdrop').classList.add('hidden');
+}
+
+function confirmResetProgress() {
+  const modal = document.getElementById('resetModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeResetModal() {
+  const modal = document.getElementById('resetModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function executeResetProgress() {
+  state.xp = 0;
+  state.streak = 0;
+  state.answers = {};
+  state.filterMistakesOnly = false;
+  saveState();
+  closeResetModal();
+  updateHeaderStats();
+  renderNavigation();
+  renderCurrentSection();
+  showToast("✨", "All progress has been reset!");
+}
+
+let toastTimer = null;
+function showToast(icon, text) {
+  const banner = document.getElementById('toastBanner');
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastText').textContent = text;
+  banner.classList.remove('hidden');
+  banner.classList.add('flex');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    banner.classList.add('hidden');
+    banner.classList.remove('flex');
+  }, 2600);
+}
+
+/* ============================================================================
+   11. INITIALIZE ON LOAD
+   ============================================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  updateLookupToggleUI();
+  updateHeaderStats();
+  renderNavigation();
+  renderCurrentSection();
+});
+</script>
+</body>
+</html>
